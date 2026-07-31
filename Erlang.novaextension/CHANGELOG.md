@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replace the extension icon.
 - Classify the `true` and `false` atoms as boolean values while leaving empty
   and non-empty lists as list structure.
 
