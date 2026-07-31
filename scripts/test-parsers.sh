@@ -10,7 +10,13 @@ if [[ ! -x "$cli" ]]; then
     exit 1
 fi
 
-printf '{"parser-directories":[]}\n' > "$config"
+parser_directories=()
+for source_directory in "$workspace_root"/.build/parsers/*/source; do
+    [[ -d "$source_directory" ]] && parser_directories+=("$source_directory")
+done
+jq -n --args \
+    '{"parser-directories": $ARGS.positional}' \
+    -- "${parser_directories[@]}" > "$config"
 
 parser_source() {
     find "$workspace_root/.build/parsers/$1/source" \
@@ -21,6 +27,27 @@ run_corpus() {
     local parser_name="$1"
     local source_root
     source_root="$(parser_source "$parser_name")"
+    if [[ "$parser_name" == "erlang" ]]; then
+        jq -n '{
+            grammars: [{
+                name: "erlang",
+                camelcase: "Erlang",
+                scope: "source.erlang",
+                path: ".",
+                "file-types": [
+                    "erl", "hrl", "app.src", "app", "escript",
+                    "rebar.config", "sys.config", "rel", "vm.args"
+                ],
+                highlights: "queries/highlights.scm"
+            }],
+            metadata: {
+                version: "0.20.0",
+                license: "Apache-2.0",
+                description: "Tree-sitter grammar for Erlang"
+            },
+            bindings: {c: true}
+        }' > "$source_root/tree-sitter.json"
+    fi
     if [[ -d "$source_root/test/corpus" ]]; then
         echo "Corpus: $parser_name"
         (cd "$source_root" && "$cli" test --config-path "$config")
@@ -479,7 +506,8 @@ assert_nova_supported_predicates() {
     unsupported="$(
         grep -R -n -E '#(any-of|not-any-of)\\?' \
             "$workspace_root/Elixir.novaextension/Queries" \
-            "$workspace_root/Go.novaextension/Queries" || true
+            "$workspace_root/Go.novaextension/Queries" \
+            "$workspace_root/Erlang.novaextension/Queries" || true
     )"
 
     if [[ -n "$unsupported" ]]; then
@@ -489,6 +517,37 @@ assert_nova_supported_predicates() {
     fi
 
     echo "Nova query-predicate compatibility regression passed."
+}
+
+assert_erlang_highlights() {
+    local output
+    local source_root
+    source_root="$(parser_source erlang)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Erlang.novaextension/Queries/erlang/highlights.scm" \
+            "$workspace_root/fixtures/erlang/src/demo_store.erl" 2>&1
+    )"
+
+    for capture_and_text in \
+        'identifier.type|demo_store' \
+        'identifier.function|start_link' \
+        'identifier.type|entry' \
+        'identifier.constant|TABLE' \
+        'identifier.property|inserted_at' \
+        'value.number|0' \
+        'string|demo_store.hrl'; do
+        capture="${capture_and_text%%|*}"
+        expected="${capture_and_text#*|}"
+        if ! grep -F " - $capture," <<< "$output" |
+            grep -Fq "$expected"; then
+            echo "Missing Erlang $capture capture for: $expected" >&2
+            return 1
+        fi
+    done
+
+    echo "Erlang semantic highlighting regression passed."
 }
 
 assert_heex_elixir_injection_boundaries() {
@@ -549,7 +608,7 @@ assert_heex_folds() {
     echo "HEEx sigil, tag, component, and slot fold regressions passed."
 }
 
-for parser_name in elixir heex embedded-template go gomod gowork gosum; do
+for parser_name in elixir heex embedded-template go gomod gowork gosum erlang; do
     run_corpus "$parser_name"
 done
 
@@ -561,6 +620,10 @@ run_queries go Go.novaextension/Queries/go fixtures/go/cmd/demo/main.go
 run_queries gomod Go.novaextension/Queries/gomod fixtures/go/go.mod
 run_queries gowork Go.novaextension/Queries/gowork fixtures/go/go.work
 run_queries gosum Go.novaextension/Queries/gosum fixtures/go/go.sum
+run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/src/demo_store.erl
+run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/rebar.config
+run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/bin/demo.escript
+run_queries erlang Erlang.novaextension/Queries/erlang-vm-args fixtures/erlang/vm.args
 
 assert_heex_sigil_is_not_a_string
 assert_heex_expression_boundaries
@@ -576,5 +639,6 @@ assert_heex_injection_resets_sigil_style
 assert_heex_elixir_injection_boundaries
 assert_heex_folds
 assert_nova_supported_predicates
+assert_erlang_highlights
 
 echo "Parser corpus and query tests passed."

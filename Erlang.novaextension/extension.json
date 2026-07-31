@@ -1,0 +1,12 @@
+{
+    "identifier": "stark.erlang",
+    "name": "Erlang",
+    "organization": "Stark",
+    "description": "Tree-sitter language support and rich offline completions for Erlang and OTP.",
+    "version": "0.1.0",
+    "bugs": "https://github.com/colinstark/nova-extensions/issues",
+    "repository": "https://github.com/colinstark/nova-extensions",
+    "license": "MIT",
+    "categories": ["languages", "completions"],
+    "min_runtime": "14"
+}

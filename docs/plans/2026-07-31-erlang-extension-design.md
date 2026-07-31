@@ -20,8 +20,11 @@ gain project-aware intelligence when ELP is available.
 ## Extension architecture
 
 The bundle uses the stable lowercase Nova syntax name `erlang` for `.erl`,
-`.hrl`, `.escript`, `rebar.config`, `sys.config`, `vm.args`, `.app.src`, and
-`.rel`. The parser is pinned in `config/parsers.json`, built through
+`.hrl`, `.escript`, `rebar.config`, `sys.config`, `.app.src`, and `.rel`.
+Because `vm.args` is line-oriented runtime configuration rather than Erlang
+source or an Erlang term, it uses a companion `erlang-vm-args` syntax with
+correct comments and flag completion. The parser is pinned in
+`config/parsers.json`, built through
 `scripts/build-parsers.sh`, compiled for Apple Silicon and Intel, linked to
 SyntaxKit, combined into a universal dylib, and ad-hoc signed.
 

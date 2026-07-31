@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="erlang-vm-args">
+    <meta>
+        <name>Erlang VM Args</name>
+        <type>config</type>
+        <preferred-file-extension>args</preferred-file-extension>
+    </meta>
+    <detectors><filename>vm.args</filename></detectors>
+    <comments><single><expression>#</expression></single></comments>
+    <autoclosing-pairs>
+        <pair open="&quot;" close="&quot;" notIn="string,comment" />
+        <pair open="&apos;" close="&apos;" notIn="string,comment" />
+    </autoclosing-pairs>
+    <tree-sitter language="erlang">
+        <highlights path="erlang-vm-args/highlights.scm" />
+    </tree-sitter>
+</syntax>

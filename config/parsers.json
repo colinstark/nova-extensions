@@ -63,6 +63,15 @@
       "sha256": "8d4f375a74ebb7c4251c636c3c5619b09400a2ae07ed95c17d45f4eec874568f",
       "language": "gosum",
       "destinations": ["Go.novaextension/Syntaxes"]
+    },
+    {
+      "name": "erlang",
+      "version": "0.20",
+      "source": "https://github.com/WhatsApp/tree-sitter-erlang",
+      "archive": "https://codeload.github.com/WhatsApp/tree-sitter-erlang/tar.gz/refs/tags/0.20",
+      "sha256": "a328d3c1499ef21d94430b180988824cb229b59f61db53155fe9695f9cb3ffe2",
+      "language": "erlang",
+      "destinations": ["Erlang.novaextension/Syntaxes"]
     }
   ]
 }

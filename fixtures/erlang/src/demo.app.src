@@ -1,0 +1,8 @@
+{application, demo, [
+    {description, "Nova Erlang fixture"},
+    {vsn, "0.1.0"},
+    {modules, [demo_store, demo_worker]},
+    {registered, [demo_store]},
+    {applications, [kernel, stdlib]},
+    {env, []}
+]}.

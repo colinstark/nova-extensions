@@ -7,7 +7,7 @@ dist_path="$workspace_root/dist"
 "$workspace_root/scripts/validate.sh"
 mkdir -p "$dist_path"
 
-for bundle_name in Elixir.novaextension Go.novaextension; do
+for bundle_name in Elixir.novaextension Go.novaextension Erlang.novaextension; do
     archive="$dist_path/$bundle_name.zip"
     temporary_archive="$(mktemp "$dist_path/.${bundle_name}.XXXXXX.zip")"
     ditto -c -k --norsrc --keepParent \

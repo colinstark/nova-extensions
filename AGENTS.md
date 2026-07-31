@@ -1,7 +1,7 @@
 # Nova extension workspace
 
 This monorepo builds independently publishable Nova 14 language extensions for
-Elixir and Go. Use the `nova-extension-development` skill in
+Elixir, Go, and Erlang. Use the `nova-extension-development` skill in
 `.agents/skills/nova-extension-development/` for any work involving manifests,
 syntax XML, Tree-sitter parsers or queries, completions, Nova 14 tool registries,
 testing, packaging, or releases.
@@ -9,7 +9,8 @@ testing, packaging, or releases.
 ## Non-negotiable project rules
 
 - Target Nova 14 or newer. Do not add legacy `LanguageClient` JavaScript.
-- Keep `Elixir.novaextension` and `Go.novaextension` independently versioned and publishable.
+- Keep `Elixir.novaextension`, `Go.novaextension`, and
+  `Erlang.novaextension` independently versioned and publishable.
 - Treat `config/parsers.json` as the source of truth for parser versions, archive URLs, checksums, exported language names, and destinations.
 - Build parsers with `scripts/build-parsers.sh`; do not commit downloaded source trees.
 - Preserve upstream license notices in `THIRD_PARTY_NOTICES.md`.

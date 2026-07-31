@@ -15,4 +15,12 @@ echo "Fixture: Go"
     go test ./...
 )
 
+echo "Fixture: Erlang"
+erlang_output="$workspace_root/.build/fixtures/erlang"
+mkdir -p "$erlang_output"
+erlc -Werror \
+    -I "$workspace_root/fixtures/erlang/include" \
+    -o "$erlang_output" \
+    "$workspace_root"/fixtures/erlang/src/*.erl
+
 echo "Language fixture tests passed."

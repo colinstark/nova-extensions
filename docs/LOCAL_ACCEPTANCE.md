@@ -6,7 +6,7 @@ Record the Nova version and test date:
 - Date:
 - Tester:
 
-Disable other Elixir and Go extensions before starting. Run:
+Disable other Elixir, Go, and Erlang extensions before starting. Run:
 
 ```sh
 scripts/build-parsers.sh
@@ -46,6 +46,26 @@ scripts/validate.sh
 - [ ] Directives and metadata highlight; grouped directives fold where applicable.
 - [ ] Stopping gopls does not remove syntax highlighting or fallback completions.
 
+## Erlang extension
+
+- [ ] `.erl`, `.hrl`, and `.escript` select Erlang syntax.
+- [ ] `rebar.config`, `sys.config`, `.app.src`, and `.rel` select Erlang
+  syntax; `vm.args` selects Erlang VM Args.
+- [ ] Modules, functions, clauses, guards, records, macros, attributes,
+  types/specs, maps, binaries, comprehensions, literals, and comments
+  highlight correctly.
+- [ ] Modules, functions, records, types, callbacks, and macros appear in the
+  Symbols sidebar.
+- [ ] Functions, control-flow expressions, collections, and declarations fold
+  correctly.
+- [ ] Comment toggling, indentation, and automatic pairs behave correctly.
+- [ ] With ELP disabled, language forms, attributes, BIFs, declarations, local
+  symbols, and predefined macros complete.
+- [ ] `ets:`, `dets:`, and every documented core OTP qualifier show only their
+  contextual API completions.
+- [ ] Behaviour scaffolds insert valid callback skeletons.
+- [ ] Stopping ELP does not remove syntax highlighting or fallback completions.
+
 ## Local registry and LSP
 
 - [ ] `registry.json` imports from a local file.
@@ -55,6 +75,10 @@ scripts/validate.sh
 - [ ] Nova accepts the managed `pkg:golang` gopls definition, or the documented custom-server fallback is used.
 - [ ] gopls provides completion, hover, diagnostics, formatting, and definition.
 - [ ] gopls can be disabled, re-enabled, and restarted.
+- [ ] ELP appears for Erlang and installs the correct architecture.
+- [ ] ELP provides completion, hover, diagnostics, formatting, references, and
+  definition.
+- [ ] ELP can be disabled, re-enabled, and restarted.
 - [ ] With networking unavailable, already installed tools still start.
 
 ## Packaged bundles

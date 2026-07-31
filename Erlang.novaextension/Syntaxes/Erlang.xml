@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="erlang">
+    <meta>
+        <name>Erlang</name>
+        <type>script</type>
+        <preferred-file-extension>erl</preferred-file-extension>
+    </meta>
+    <detectors>
+        <extension>erl,hrl,escript,app.src,rel</extension>
+        <filename>rebar.config,sys.config</filename>
+    </detectors>
+    <indentation>
+        <increase><expression>\b(begin|case|fun|if|maybe|receive|try)\b(?!.*\bend\b)|-&gt;\s*$</expression></increase>
+        <decrease><expression>^\s*(after|catch|else|end|of)\b|^\s*[;.]</expression></decrease>
+    </indentation>
+    <comments><single><expression>%</expression></single></comments>
+    <autoclosing-pairs>
+        <pair open="{" close="}" />
+        <pair open="[" close="]" />
+        <pair open="(" close=")" />
+        <pair open="&lt;&lt;" close="&gt;&gt;" />
+        <pair open="&quot;" close="&quot;" notIn="string,comment" />
+        <pair open="&apos;" close="&apos;" notIn="string,comment" />
+    </autoclosing-pairs>
+    <injection><expression>^(erlang|Erlang)$</expression></injection>
+    <tree-sitter language="erlang">
+        <highlights path="erlang/highlights.scm" />
+        <folds path="erlang/folds.scm" />
+        <symbols path="erlang/symbols.scm" />
+    </tree-sitter>
+</syntax>

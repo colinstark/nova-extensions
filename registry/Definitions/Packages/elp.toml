@@ -1,0 +1,22 @@
+id = "elp"
+name = "ELP"
+description = "Erlang Language Platform provides IDE services for Erlang."
+homepage = "https://whatsapp.github.io/erlang-language-platform/"
+licenses = ["Apache-2.0"]
+categories = ["LSP"]
+
+[source]
+id = "pkg:github/WhatsApp/erlang-language-platform@2026-06-10"
+
+[[source.asset]]
+target = "darwin_arm64"
+file = "elp-macos-aarch64-apple-darwin-otp-27.3.tar.gz"
+bin = "elp"
+
+[[source.asset]]
+target = "darwin_x64"
+file = "elp-macos-x86_64-apple-darwin-otp-27.3.tar.gz"
+bin = "elp"
+
+[bin]
+elp = "{{source.asset.bin}}"

@@ -53,6 +53,8 @@ def validate_manifest(bundle: pathlib.Path) -> None:
 
 def validate_xml(bundle: pathlib.Path) -> None:
     syntax_names: set[str] = set()
+    completion_sets: set[str] = set()
+    completion_references: list[tuple[pathlib.Path, str]] = []
     for syntax_path in sorted((bundle / "Syntaxes").glob("*.xml")):
         try:
             root = ET.parse(syntax_path).getroot()
@@ -86,11 +88,41 @@ def validate_xml(bundle: pathlib.Path) -> None:
             continue
         if root.tag != "completions":
             error(f"{completion_path}: root must be completions")
+        for completion_set in root.findall("./set"):
+            name = completion_set.attrib.get("name")
+            if not name:
+                error(f"{completion_path}: completion set missing name")
+            elif name in completion_sets:
+                error(f"{completion_path}: duplicate completion set {name}")
+            else:
+                completion_sets.add(name)
         for syntax in root.findall("./provider/syntax"):
             if syntax.text not in syntax_names:
                 error(
                     f"{completion_path}: unknown syntax {syntax.text}"
                 )
+        for set_reference in root.findall("./provider/set"):
+            if set_reference.text:
+                completion_references.append(
+                    (completion_path, set_reference.text)
+                )
+
+    for completion_path, set_name in completion_references:
+        if "${" not in set_name and set_name not in completion_sets:
+            error(f"{completion_path}: unknown completion set {set_name}")
+
+    if bundle.name == "Erlang.novaextension":
+        core_modules = {
+            "application", "binary", "calendar", "code", "dets",
+            "erlang", "ets", "file", "filename", "gb_sets",
+            "gen_server", "gen_statem", "io", "io_lib", "lists",
+            "logger", "maps", "proc_lib", "proplists", "rand",
+            "sets", "string", "supervisor", "sys", "timer", "unicode",
+        }
+        for module in sorted(core_modules):
+            name = f"erlang.otp.{module}"
+            if name not in completion_sets:
+                error(f"{bundle}: missing core OTP completion set {name}")
 
 
 def validate_binary(binary: pathlib.Path, language: str) -> None:
@@ -161,7 +193,11 @@ def validate_bundle(bundle: pathlib.Path) -> None:
 
 
 def main() -> int:
-    for bundle_name in ("Elixir.novaextension", "Go.novaextension"):
+    for bundle_name in (
+        "Elixir.novaextension",
+        "Go.novaextension",
+        "Erlang.novaextension",
+    ):
         validate_bundle(ROOT / bundle_name)
     validate_parsers()
     validate_registry()
