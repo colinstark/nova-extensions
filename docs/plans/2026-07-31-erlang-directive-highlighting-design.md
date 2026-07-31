@@ -3,28 +3,33 @@
 ## Goal
 
 Make Erlang attributes and preprocessor directives read as special language
-forms by highlighting each leading hyphen and directive name as one visual
-unit. This applies uniformly to declarations such as `-module`, `-export`,
-`-spec`, and `-type`, preprocessor forms such as `-include` and `-define`, and
-custom attributes.
+forms, including the leading hyphen, while keeping modules, functions, atoms,
+numbers, and variables visually distinct. This applies uniformly to
+declarations such as `-module`, `-export`, `-spec`, and `-type`, preprocessor
+forms such as `-include` and `-define`, and custom attributes.
 
 ## Approach
 
-Capture both the `-` token and directive-name token as `keyword.modifier`.
-Match the hyphen only within explicit directive grammar nodes or `attr_name`;
-never capture every hyphen globally, because arithmetic subtraction and unary
-negation must remain operators.
+Use `identifier.type.declare` for directive forms. Nova's bundled themes give
+this selector a dedicated declaration color and bold emphasis, separating it
+from functions and values. Because Nova does not reliably render captures on
+the Erlang parser's anonymous directive tokens, also capture each named
+directive parent as a fallback. Place semantic child captures before that
+fallback so module names, exported functions, types, records, macros, strings,
+and values retain their own selectors.
 
-Only directive heads receive the unified selector. Arguments and declaration
-bodies retain their existing semantic captures for modules, functions, types,
-records, macros, strings, and values. Remove overlapping generic keyword
-captures where necessary so query ordering cannot give directive names a
-different color.
+Use `identifier.type` for module names, `identifier.function` for both function
+declarations and calls, `value.symbol` for ordinary atoms, `value.number` for
+numbers, and `identifier.variable` for variables. Exclude all semantic-name
+parents from the generic atom capture so generic value styling cannot override
+modules, functions, types, records, macros, properties, or directive names.
+Arithmetic subtraction and unary negation remain operators.
 
 ## Verification
 
 Add parser-query regressions covering declaration, contract, preprocessor, and
-custom directive heads. Assert that both the prefix and name are captured as
-`keyword.modifier`, and that an ordinary minus expression remains `operator`.
-Run the Erlang parser/query tests and the full repository validator before
-local Nova reactivation.
+custom directive forms. Assert the declaration fallback and the distinct
+module, function, atom, number, and variable captures, while retaining an
+ordinary arithmetic minus as `operator`. Run the Erlang parser/query tests and
+the full repository validator before local Nova reactivation and visual checks
+in both bundled dark themes.
