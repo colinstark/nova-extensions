@@ -26,6 +26,11 @@ scripts/validate.sh
 - [ ] Comment toggling, indentation, and automatic pairs behave correctly.
 - [ ] With Expert disabled, keywords, core forms, and local symbols complete.
 - [ ] `.heex` selects HEEx and highlights tags, components, slots, attributes, directives, and injected Elixir.
+- [ ] Inside `~H"""…"""`, only `~H` and the heredoc delimiters retain string styling; the body uses HEEx/HTML styling.
+- [ ] Both braces in `{…}` use bracket styling, including multiline expressions and component attributes.
+- [ ] `<% … %>` and `<%= … %>` delimiters remain visually distinct while `if`, `else`, `end`, and expression bodies use Elixir styling.
+- [ ] A `~H` heredoc folds between its opening and closing delimiters.
+- [ ] Paired HTML tags, function/module components, and slots fold while leaving their boundary tags visible.
 - [ ] HEEx tags/components fold and appear as symbols.
 - [ ] `.eex` selects EEx and highlights HTML plus injected Elixir.
 - [ ] Stopping Expert does not remove syntax highlighting or fallback completions.

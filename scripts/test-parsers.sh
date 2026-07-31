@@ -44,16 +44,525 @@ run_queries() {
     done
 }
 
+assert_heex_sigil_is_not_a_string() {
+    local capture
+    local capture_lines
+    local delimiter_count
+    local source_root
+    local output
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/syntax/heex_sigil.ex" 2>&1
+    )"
+
+    while IFS= read -r capture; do
+        capture_lines="$(
+            sed -E \
+                's/.*start: \(([0-9]+),.*end: \(([0-9]+),.*/\1 \2/' \
+                <<< "$capture"
+        )"
+        if [[ "${capture_lines% *}" != "${capture_lines#* }" ]]; then
+            echo "HEEx sigil body was captured as an Elixir string." >&2
+            return 1
+        fi
+    done < <(grep -E 'capture: ([0-9]+ - )?string, start:' <<< "$output")
+
+    for delimiter in '~' 'H'; do
+        if ! grep -Fq "text: \`$delimiter\`" <<< "$output"; then
+            echo "Missing string capture for HEEx sigil delimiter: $delimiter" >&2
+            return 1
+        fi
+    done
+
+    delimiter_count="$(grep -Fc 'text: `"""`' <<< "$output")"
+    if [[ "$delimiter_count" -ne 2 ]]; then
+        echo "Expected two string-colored HEEx heredoc delimiters." >&2
+        return 1
+    fi
+
+    echo "HEEx sigil string-boundary regression passed."
+}
+
+assert_heex_expression_boundaries() {
+    local output
+    local source_root
+    source_root="$(parser_source heex)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/heex/highlights.scm" \
+            "$workspace_root/fixtures/elixir/lib/demo_web/index.html.heex" 2>&1
+    )"
+
+    if grep -E 'capture: .*text: `[\{\}]`' <<< "$output" >/dev/null; then
+        echo "HEEx expression braces must retain the bright default foreground." >&2
+        return 1
+    fi
+
+    for capture in tag.bracket tag.name tag.attribute.name \
+        tag.attribute.operator tag.attribute.value; do
+        if ! grep -Fq " - $capture," <<< "$output"; then
+            echo "Missing HEEx native HTML capture: $capture" >&2
+            return 1
+        fi
+    done
+
+    if ! grep -F ' - keyword,' <<< "$output" |
+        grep -Fq 'text: `:if`'; then
+        echo "HEEx colon-prefixed attributes must use keyword styling." >&2
+        return 1
+    fi
+
+    if grep -F 'tag.attribute.name' <<< "$output" |
+        grep -Fq 'text: `:if`'; then
+        echo "HEEx directives must not also look like ordinary HTML attributes." >&2
+        return 1
+    fi
+
+    if ! grep -F 'tag.attribute.name' <<< "$output" |
+        grep -Fq 'text: `class`'; then
+        echo "Ordinary HEEx attributes must retain native HTML styling." >&2
+        return 1
+    fi
+
+    if ! grep -E \
+        'capture: .*tag\.framework\.name.*text: `message`' \
+        <<< "$output" >/dev/null ||
+        ! grep -E \
+            'capture: .*tag\.framework.*text: `<:`' \
+            <<< "$output" >/dev/null; then
+        echo "HEEx slot names must use framework styling." >&2
+        return 1
+    fi
+
+    if grep -Fq ' - jsx.' <<< "$output"; then
+        echo "HEEx must not rely on JSX captures absent from Nova's default theme." >&2
+        return 1
+    fi
+
+    if grep -E \
+        'capture: .*tag\.framework.*text: `.*(for item|else|end).*`' \
+        <<< "$output" >/dev/null; then
+        echo "HEEx directive body was captured as delimiter syntax." >&2
+        return 1
+    fi
+
+    for delimiter in '<%=' '<%' '%>'; do
+        if ! grep -Fq "$delimiter" <<< "$output"; then
+            echo "Missing HEEx directive delimiter capture: $delimiter" >&2
+            return 1
+        fi
+    done
+
+    echo "HEEx expression-boundary and directive-attribute regressions passed."
+}
+
+assert_elixir_module_attribute_color() {
+    local at_capture
+    local name_capture
+    local output
+    local query
+    local source_root
+    query="$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm"
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$query" \
+            "$workspace_root/fixtures/elixir/lib/demo.ex" 2>&1
+    )"
+
+    at_capture="$(grep -F 'identifier.key' <<< "$output" | grep -F 'text: `@`' | head -1)"
+    name_capture="$(grep -F 'identifier.key' <<< "$output" | grep -F 'text: `impl`' | head -1)"
+    if [[ -z "$at_capture" || -z "$name_capture" ]]; then
+        echo "The @impl prefix and name must share identifier.key styling." >&2
+        return 1
+    fi
+
+    at_capture="$(grep -F 'comment.doc' <<< "$output" | grep -F 'text: `@`' | head -1)"
+    name_capture="$(grep -F 'comment.doc' <<< "$output" | grep -F 'text: `moduledoc`' | head -1)"
+    if [[ -z "$at_capture" || -z "$name_capture" ]]; then
+        echo "The @moduledoc prefix and name must share comment.doc styling." >&2
+        return 1
+    fi
+
+    for attribute in spec type typep opaque callback macrocallback optional_callbacks; do
+        name_capture="$(
+            grep -F 'identifier.type' <<< "$output" |
+                grep -F "text: \`$attribute\`" |
+                head -1
+        )"
+        if [[ -z "$name_capture" ]]; then
+            echo "Type/contract attribute lacks unified type styling: @$attribute" >&2
+            return 1
+        fi
+    done
+
+    if [[ "$(grep -F 'identifier.type' <<< "$output" | grep -Fc 'text: `@`')" -lt 7 ]]; then
+        echo "Type/contract attribute prefixes must share identifier.type styling." >&2
+        return 1
+    fi
+
+    if ! grep -Fq '(#not-has-parent? @_call "unary_operator")' "$query"; then
+        echo "Generic function styling must exclude module-attribute calls." >&2
+        return 1
+    fi
+
+    if grep -E 'capture: .*punctuation\.bracket|capture: .* - bracket,' \
+        <<< "$output" >/dev/null; then
+        echo "Elixir brackets must retain the bright default foreground." >&2
+        return 1
+    fi
+
+    echo "Elixir module-attribute, documentation, type-contract, and bright-bracket regressions passed."
+}
+
+assert_gettext_is_distinct_from_markup() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/syntax/heex_sigil.ex" 2>&1
+    )"
+
+    if ! grep -F 'identifier.decorator' <<< "$output" |
+        grep -Fq 'text: `gettext`'; then
+        echo "Gettext helpers must use distinct framework-function styling." >&2
+        return 1
+    fi
+
+    if ! grep -Fq \
+        '#not-match? @identifier.function' \
+        "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm"; then
+        echo "Generic function styling must exclude Gettext helpers." >&2
+        return 1
+    fi
+
+    echo "Gettext framework-function regression passed."
+}
+
+assert_elixir_atoms_are_symbols() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/lib/demo.ex" 2>&1
+    )"
+
+    if ! grep -F 'value.symbol' <<< "$output" |
+        grep -Fq 'text: `:missing`'; then
+        echo "Elixir atoms must use Nova's value.symbol styling." >&2
+        return 1
+    fi
+
+    if grep -F 'identifier.constant' <<< "$output" |
+        grep -Fq 'text: `:missing`'; then
+        echo "Elixir atoms must not fall back to constant-identifier styling." >&2
+        return 1
+    fi
+
+    echo "Elixir atom-symbol regression passed."
+}
+
+assert_elixir_struct_literals_are_distinct() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/lib/demo.ex" 2>&1
+    )"
+
+    for key in name enabled retries ratio; do
+        if ! grep -F 'identifier.key' <<< "$output" |
+            grep -Fq "text: \`$key: "; then
+            echo "Struct field must use key styling: $key" >&2
+            return 1
+        fi
+    done
+
+    if ! grep -F 'value.null' <<< "$output" | grep -Fq 'text: `nil`' ||
+        ! grep -F 'value.boolean' <<< "$output" | grep -Fq 'text: `true`' ||
+        ! grep -F 'value.number' <<< "$output" | grep -Fq 'text: `3`' ||
+        ! grep -F 'value.number' <<< "$output" | grep -Fq 'text: `1.5`'; then
+        echo "Struct defaults must retain precise literal value styling." >&2
+        return 1
+    fi
+
+    if ! grep -F 'keyword.modifier' <<< "$output" |
+        grep -Fq 'text: `defstruct`'; then
+        echo "defstruct must use distinct data-declaration styling." >&2
+        return 1
+    fi
+
+    if grep -F ' - keyword,' <<< "$output" |
+        grep -Fq 'text: `defstruct`'; then
+        echo "defstruct must not also receive ordinary block-declaration styling." >&2
+        return 1
+    fi
+
+    echo "Elixir struct-key, literal-value, and data-declaration regressions passed."
+}
+
+assert_elixir_pipeline_is_distinct() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/lib/demo.ex" 2>&1
+    )"
+
+    if ! grep -F 'keyword.modifier' <<< "$output" |
+        grep -Fq 'text: `|>`'; then
+        echo "The pipeline operator must use distinct modifier styling." >&2
+        return 1
+    fi
+
+    if grep -F ' - operator,' <<< "$output" |
+        grep -Fq 'text: `|>`'; then
+        echo "The pipeline operator must not also receive generic operator styling." >&2
+        return 1
+    fi
+
+    echo "Elixir pipeline-operator regression passed."
+}
+
+assert_elixir_flow_keywords_are_consistent() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/syntax/heex_sigil.ex" 2>&1
+    )"
+
+    for keyword in def if do else try catch after end '->'; do
+        if ! grep -F ' - keyword,' <<< "$output" |
+            grep -Fq "text: \`$keyword\`"; then
+            echo "Missing unified flow-keyword styling for: $keyword" >&2
+            return 1
+        fi
+    done
+
+    for form in def if try; do
+        if grep -F 'identifier.function' <<< "$output" |
+            grep -Fq "text: \`$form\`"; then
+            echo "Language form also received generic function styling: $form" >&2
+            return 1
+        fi
+    done
+
+    for call in throw raise reraise super; do
+        if ! grep -F 'keyword.modifier' <<< "$output" |
+            grep -Fq "text: \`$call\`"; then
+            echo "Control-effect invocation lacks modifier styling: $call" >&2
+            return 1
+        fi
+
+        if grep -F 'identifier.function' <<< "$output" |
+            grep -Fq "text: \`$call\`"; then
+            echo "Control-effect invocation also received local-function styling: $call" >&2
+            return 1
+        fi
+    done
+
+    echo "Elixir control-flow keyword regression passed."
+}
+
+assert_elixir_directives_are_distinct() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/syntax/heex_sigil.ex" 2>&1
+    )"
+
+    for directive in alias import require use; do
+        if ! grep -F 'keyword.modifier' <<< "$output" |
+            grep -Fq "text: \`$directive\`"; then
+            echo "Lexical directive lacks modifier styling: $directive" >&2
+            return 1
+        fi
+    done
+
+    for declaration in def; do
+        if ! grep -F ' - keyword,' <<< "$output" |
+            grep -Fq "text: \`$declaration\`"; then
+            echo "Declaration must retain block-keyword styling: $declaration" >&2
+            return 1
+        fi
+    done
+
+    echo "Elixir directive/declaration contrast regression passed."
+}
+
+assert_elixir_semantic_boundaries_are_distinct() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/syntax/heex_sigil.ex" 2>&1
+    )"
+
+    for boundary in quote receive unquote unquote_splicing; do
+        if ! grep -F 'keyword.modifier' <<< "$output" |
+            grep -Fq "text: \`$boundary\`"; then
+            echo "Semantic boundary lacks modifier styling: $boundary" >&2
+            return 1
+        fi
+
+        if grep -F ' - keyword,' <<< "$output" |
+            grep -Fq "text: \`$boundary\`"; then
+            echo "Semantic boundary also received ordinary flow styling: $boundary" >&2
+            return 1
+        fi
+    done
+
+    echo "Elixir semantic-boundary regression passed."
+}
+
+assert_heex_injection_resets_sigil_style() {
+    local query
+    query="$workspace_root/Elixir.novaextension/Queries/elixir/injections.scm"
+
+    if ! grep -Fq '(#set! injection.language "heex")' "$query" ||
+        ! grep -Fq '(#set! injection.reset)' "$query"; then
+        echo "HEEx injection must reset inherited Elixir sigil styling." >&2
+        return 1
+    fi
+
+    if sed -n '/injection.language "heex"/,/))/p' "$query" |
+        grep -Fq 'injection.combined'; then
+        echo "Independent HEEx sigils must not be combined into one parse." >&2
+        return 1
+    fi
+
+    echo "HEEx injection style-reset regression passed."
+}
+
+assert_nova_supported_predicates() {
+    local unsupported
+    unsupported="$(
+        grep -R -n -E '#(any-of|not-any-of)\\?' \
+            "$workspace_root/Elixir.novaextension/Queries" \
+            "$workspace_root/Go.novaextension/Queries" || true
+    )"
+
+    if [[ -n "$unsupported" ]]; then
+        echo "Queries contain predicates unsupported by Nova:" >&2
+        echo "$unsupported" >&2
+        return 1
+    fi
+
+    echo "Nova query-predicate compatibility regression passed."
+}
+
+assert_heex_elixir_injection_boundaries() {
+    local query
+    query="$workspace_root/Elixir.novaextension/Queries/heex/injections.scm"
+
+    if ! grep -Fq '((expression) @injection.content' "$query"; then
+        echo "HEEx brace expressions must inject both braces into Elixir." >&2
+        return 1
+    fi
+
+    if grep -Fq '((expression (expression_value) @injection.content)' "$query"; then
+        echo "HEEx expressions must not leave closing braces at an injection boundary." >&2
+        return 1
+    fi
+
+    if [[ "$(grep -Fc '(#set! injection.reset)' "$query")" -lt 3 ]]; then
+        echo "Every HEEx-to-Elixir injection form must reset inherited styling." >&2
+        return 1
+    fi
+
+    echo "HEEx-to-Elixir injection-boundary regression passed."
+}
+
+assert_heex_folds() {
+    local heex_output
+    local heex_source
+    local sigil_output
+    local sigil_source
+    heex_source="$(parser_source heex)"
+    sigil_source="$(parser_source elixir)"
+
+    sigil_output="$(
+        cd "$sigil_source"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/folds.scm" \
+            "$workspace_root/fixtures/elixir/syntax/heex_sigil.ex" 2>&1
+    )"
+    if ! grep -Fq 'text: `H`' <<< "$sigil_output" ||
+        [[ "$(grep -Fc 'text: `"""`' <<< "$sigil_output")" -ne 2 ]]; then
+        echo "HEEx sigil fold boundaries are missing." >&2
+        return 1
+    fi
+
+    heex_output="$(
+        cd "$heex_source"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/heex/folds.scm" \
+            "$workspace_root/fixtures/elixir/lib/demo_web/index.html.heex" 2>&1
+    )"
+    for boundary in '<h1>' '<.button' '<:message>'; do
+        if ! grep -Fq "$boundary" <<< "$heex_output"; then
+            echo "Missing HEEx fold boundary: $boundary" >&2
+            return 1
+        fi
+    done
+
+    echo "HEEx sigil, tag, component, and slot fold regressions passed."
+}
+
 for parser_name in elixir heex embedded-template go gomod gowork gosum; do
     run_corpus "$parser_name"
 done
 
 run_queries elixir Elixir.novaextension/Queries/elixir fixtures/elixir/lib/demo.ex
+run_queries elixir Elixir.novaextension/Queries/elixir fixtures/elixir/syntax/heex_sigil.ex
 run_queries heex Elixir.novaextension/Queries/heex fixtures/elixir/lib/demo_web/index.html.heex
 run_queries embedded-template Elixir.novaextension/Queries/eex fixtures/elixir/lib/demo_web/email.eex
 run_queries go Go.novaextension/Queries/go fixtures/go/cmd/demo/main.go
 run_queries gomod Go.novaextension/Queries/gomod fixtures/go/go.mod
 run_queries gowork Go.novaextension/Queries/gowork fixtures/go/go.work
 run_queries gosum Go.novaextension/Queries/gosum fixtures/go/go.sum
+
+assert_heex_sigil_is_not_a_string
+assert_heex_expression_boundaries
+assert_elixir_module_attribute_color
+assert_gettext_is_distinct_from_markup
+assert_elixir_atoms_are_symbols
+assert_elixir_struct_literals_are_distinct
+assert_elixir_pipeline_is_distinct
+assert_elixir_flow_keywords_are_consistent
+assert_elixir_directives_are_distinct
+assert_elixir_semantic_boundaries_are_distinct
+assert_heex_injection_resets_sigil_style
+assert_heex_elixir_injection_boundaries
+assert_heex_folds
+assert_nova_supported_predicates
 
 echo "Parser corpus and query tests passed."
