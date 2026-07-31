@@ -354,6 +354,101 @@ assert_elixir_struct_literals_are_distinct() {
     echo "Elixir struct-key, literal-value, and data-declaration regressions passed."
 }
 
+assert_semantic_literals_are_precise() {
+    local elixir_output
+    local erlang_output
+    local source_root
+    local value
+
+    source_root="$(parser_source elixir)"
+    elixir_output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/highlights.scm" \
+            "$workspace_root/fixtures/elixir/syntax/semantic_values.ex" 2>&1
+    )"
+
+    for value in true false; do
+        if ! grep -F ' - value.boolean,' <<< "$elixir_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Missing Elixir boolean-value capture for: $value" >&2
+            return 1
+        fi
+    done
+    if ! grep -F ' - value.null,' <<< "$elixir_output" |
+        grep -Fq 'text: `nil`'; then
+        echo "Missing Elixir null-value capture for: nil" >&2
+        return 1
+    fi
+
+    for value in when case '->' end; do
+        if ! grep -F ' - keyword,' <<< "$elixir_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Elixir structural keyword lost keyword styling: $value" >&2
+            return 1
+        fi
+    done
+
+    if ! grep -F ' - value.symbol,' <<< "$elixir_output" |
+        grep -Fq 'text: `:ordinary_atom`'; then
+        echo "Ordinary Elixir atoms must retain symbol styling." >&2
+        return 1
+    fi
+    for value in true false nil '[]' '[ ]' '[true]'; do
+        if grep -F ' - identifier.constant,' <<< "$elixir_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Elixir semantic literal was misclassified as a constant: $value" >&2
+            return 1
+        fi
+    done
+
+    source_root="$(parser_source erlang)"
+    erlang_output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Erlang.novaextension/Queries/erlang/highlights.scm" \
+            "$workspace_root/fixtures/erlang/syntax/semantic_values.erl" 2>&1
+    )"
+
+    for value in true false; do
+        if ! grep -F ' - value.boolean,' <<< "$erlang_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Missing Erlang boolean-value capture for: $value" >&2
+            return 1
+        fi
+    done
+
+    for value in when case of '->' end; do
+        if ! grep -F ' - keyword,' <<< "$erlang_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Erlang structural keyword lost keyword styling: $value" >&2
+            return 1
+        fi
+    done
+
+    if ! grep -F ' - value.symbol,' <<< "$erlang_output" |
+        grep -Fq 'text: `ordinary_atom`'; then
+        echo "Ordinary Erlang atoms must retain symbol styling." >&2
+        return 1
+    fi
+    for value in true false; do
+        if grep -F ' - value.symbol,' <<< "$erlang_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Erlang boolean still overlaps generic atom styling: $value" >&2
+            return 1
+        fi
+    done
+    for value in true false '[]' '[ ]' '[true]'; do
+        if grep -F ' - identifier.constant,' <<< "$erlang_output" |
+            grep -Fq "text: \`$value\`"; then
+            echo "Erlang semantic literal was misclassified as a constant: $value" >&2
+            return 1
+        fi
+    done
+
+    echo "Elixir and Erlang semantic-literal highlighting regressions passed."
+}
+
 assert_elixir_pipeline_is_distinct() {
     local output
     local source_root
@@ -860,6 +955,7 @@ assert_elixir_module_attribute_color
 assert_gettext_is_distinct_from_markup
 assert_elixir_atoms_are_symbols
 assert_elixir_struct_literals_are_distinct
+assert_semantic_literals_are_precise
 assert_elixir_pipeline_is_distinct
 assert_elixir_flow_keywords_are_consistent
 assert_elixir_directives_are_distinct

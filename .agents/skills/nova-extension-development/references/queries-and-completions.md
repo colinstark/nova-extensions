@@ -125,6 +125,13 @@ white text in Panic Palette. Capture `keyword` and `quoted_keyword` as
 reuse value colors, so treating keys as symbols makes struct defaults such as
 `name: nil` or `retries: 3` visually collapse into one color.
 
+Use literal-value selectors according to language semantics rather than a
+bundled theme's current palette. Capture booleans as `value.boolean` and
+Elixir's `nil` as `value.null`. Erlang represents `true` and `false` as atoms,
+so exclude them from the generic `value.symbol` atom capture before assigning
+`value.boolean`. Leave empty lists as list structure; they are neither null
+values nor named constants.
+
 Capture `defstruct` and `defexception` as `keyword.modifier`. They declare data
 shape without opening a `do`/`end` block and benefit from being distinct from
 block-form declarations while retaining keyword semantics.

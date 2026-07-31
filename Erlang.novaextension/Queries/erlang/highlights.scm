@@ -16,6 +16,7 @@
    "macro_call_expr"
    "macro_lhs"))
 ((atom) @value.symbol
+ (#not-match? @value.symbol "^(true|false)$")
  (#not-has-parent? @value.symbol
    "attr_name"
    "behaviour_attribute"
@@ -41,6 +42,10 @@
    "remote_module"
    "spec"
    "type_name"))
+;; Erlang represents booleans as atoms, but their language-level role is a
+;; boolean value. Keep them distinct from the generic symbolic-atom capture.
+((atom) @value.boolean
+ (#match? @value.boolean "^(true|false)$"))
 [(comment) (shebang)] @comment
 
 (export_attribute funs: (fa fun: (atom) @identifier.function))

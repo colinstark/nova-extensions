@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Classify the `true` and `false` atoms as boolean values while leaving empty
+  and non-empty lists as list structure.
+
 ## 0.2.2
 
 - Render every attribute and preprocessor head as a vivid semantic modifier
