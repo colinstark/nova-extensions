@@ -31,8 +31,8 @@ patterns, assignments, and subsequent references.
 ## Verification
 
 Add a focused fixture containing bare anonymous variables, nested tuple
-patterns, named ignored variables, a reused named ignored variable, and
-ordinary bindings. Parser-query regressions must verify that underscore-prefixed
+patterns, named ignored variables, and ordinary bindings. Parser-query
+regressions must verify that underscore-prefixed
 variables receive `comment.unused` without also receiving
 `identifier.variable`, while ordinary variables retain their normal capture.
 

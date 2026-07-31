@@ -6,11 +6,12 @@ Use Nova selector captures such as `@keyword`, `@identifier.function`,
 `@punctuation.bracket`, `@punctuation.delimiter`, and `@error`. Translate
 upstream captures rather than copying editor-specific names.
 
-Nova's query engine does not document Tree-sitter's `#any-of?` or
-`#not-any-of?` predicates, and Nova's bundled queries avoid them. Use anchored
-`#match?` and `#not-match?` alternatives instead. The standalone Tree-sitter
-CLI accepts the unsupported predicates, so query compilation alone will not
-catch this compatibility problem; repository tests reject them explicitly.
+Nova's query engine does not document Tree-sitter's `#any-of?`,
+`#not-any-of?`, or positive `#has-parent?` predicates, and Nova's bundled
+queries avoid them. Use anchored `#match?` and `#not-match?` alternatives
+instead. The standalone Tree-sitter CLI accepts the unsupported predicates, so
+query compilation alone will not catch this compatibility problem; repository
+tests reject them explicitly.
 
 For HTML-like syntaxes, match Nova's built-in HTML selectors:
 `@tag.name`, `@tag.bracket`, `@tag.attribute.name`,
@@ -79,6 +80,34 @@ Likewise, capture the `@` and name of type and contract attributes (`@spec`,
 `@type`, `@typep`, `@opaque`, `@callback`, `@macrocallback`, and
 `@optional_callbacks`) as `identifier.type`, while leaving their declaration
 bodies available for more precise nested captures.
+
+Erlang attributes and preprocessor forms are unified directive heads. Capture
+both the leading `-` and directive name as `keyword.modifier`, including
+`-spec`, `-type`, and custom attributes. Nova themes may render
+`processing.directive` like comments, while the modifier selector keeps these
+structural forms vivid in the same way as Elixir's `defstruct`. Exclude module,
+function, type, record, macro, property, and directive-name parents from the
+generic atom capture so `value.symbol` cannot override their more specific
+selectors. Tutorial and scratch files may make the parser recover a later
+`-module(...)` as a top-level unary call; match
+only known directive names in that recovery shape and exclude the same names
+from the generic operator/function captures. Do not use the unsupported
+positive `#has-parent?` predicate to constrain this recovery shape, and do not
+leave an overlapping `operator` capture on the recovered hyphen: Nova retains
+the operator style for an anonymous token even when the directive capture has
+higher priority or appears later in the query.
+Likewise, exclude known recovery directive names from the generic call capture;
+otherwise `identifier.function` overrides `keyword.modifier` and makes the name
+differ from its prefix.
+
+Erlang's bare `_` and named underscore-prefixed variables conventionally mark
+ignored values. Capture them as `comment.unused` and exclude the same names
+from the generic `identifier.variable` capture so themes cannot override the
+muted presentation. Apply this by variable name rather than only in patterns:
+named underscore variables remain real bindings, but their visual treatment
+should consistently communicate the author's intent. Exclude macro and
+directive-name positions whose `var` nodes are identifiers rather than Erlang
+variables.
 
 HEEx slots (`<:name>`) are framework structure rather than rendered HTML.
 Capture their delimiters as `tag.framework` and their names as

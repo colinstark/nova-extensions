@@ -504,7 +504,7 @@ assert_heex_injection_resets_sigil_style() {
 assert_nova_supported_predicates() {
     local unsupported
     unsupported="$(
-        grep -R -n -E '#(any-of|not-any-of)\\?' \
+        grep -R -n -E '#(any-of|not-any-of|has-parent)\\?' \
             "$workspace_root/Elixir.novaextension/Queries" \
             "$workspace_root/Go.novaextension/Queries" \
             "$workspace_root/Erlang.novaextension/Queries" || true
@@ -548,6 +548,235 @@ assert_erlang_highlights() {
     done
 
     echo "Erlang semantic highlighting regression passed."
+}
+
+assert_erlang_directive_highlights() {
+    local capture
+    local directive_hyphens
+    local operator_hyphens
+    local output
+    local query
+    local recovery_output
+    local source_root
+    query="$workspace_root/Erlang.novaextension/Queries/erlang/highlights.scm"
+    source_root="$(parser_source erlang)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$query" \
+            "$workspace_root/fixtures/erlang/syntax/directive_highlights.erl" 2>&1
+    )"
+
+    for capture in \
+        module export spec type include define if endif project_metadata; do
+        if ! grep -F ' - keyword.modifier,' <<< "$output" |
+            grep -Fq "text: \`$capture\`"; then
+            echo "Missing unified Erlang directive capture for: $capture" >&2
+            return 1
+        fi
+    done
+
+    directive_hyphens="$(
+        grep -F ' - keyword.modifier,' <<< "$output" |
+            grep -Fc 'text: `-`'
+    )"
+    if [[ "$directive_hyphens" -ne 9 ]]; then
+        echo "Expected 9 directive-colored Erlang hyphens; found $directive_hyphens." >&2
+        return 1
+    fi
+
+    operator_hyphens="$(
+        grep -F ' - operator,' <<< "$output" |
+            grep -Fc 'text: `-`'
+    )"
+    if [[ "$operator_hyphens" -ne 1 ]]; then
+        echo "Expected one arithmetic Erlang minus; found $operator_hyphens." >&2
+        return 1
+    fi
+
+    for capture_and_text in \
+        'identifier.type|geometry' \
+        'identifier.function|area' \
+        'identifier.function|negative' \
+        'value.symbol|rectangle' \
+        'value.number|10' \
+        'identifier.variable|Result'; do
+        capture="${capture_and_text%%|*}"
+        expected="${capture_and_text#*|}"
+        if ! grep -F " - $capture," <<< "$output" |
+            grep -Fq "text: \`$expected\`"; then
+            echo "Missing Erlang $capture palette capture for: $expected" >&2
+            return 1
+        fi
+    done
+
+    if [[ "$(grep -F ' - keyword,' <<< "$output" |
+        grep -Fc 'text: `if`')" -ne 1 ]]; then
+        echo "Expected one control-flow Erlang if keyword." >&2
+        return 1
+    fi
+
+    recovery_output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$query" \
+            "$workspace_root/fixtures/erlang/syntax/directive_recovery.erl" 2>&1
+    )"
+
+    for capture in module export; do
+        if ! grep -F ' - keyword.modifier,' <<< "$recovery_output" |
+            grep -Fq "text: \`$capture\`"; then
+            echo "Missing recovered Erlang directive capture for: $capture" >&2
+            return 1
+        fi
+
+        if grep -F ' - identifier.function,' <<< "$recovery_output" |
+            grep -Fq "text: \`$capture\`"; then
+            echo "Recovered Erlang directive still overlaps function: $capture" >&2
+            return 1
+        fi
+    done
+
+    if [[ "$(grep -F ' - keyword.modifier,' <<< "$recovery_output" |
+        grep -Fc 'text: `-`')" -ne 2 ]]; then
+        echo "Expected two recovered Erlang directive-prefix hyphens." >&2
+        return 1
+    fi
+
+    if grep -Fq '@processing.directive' "$query"; then
+        echo "Erlang directive heads still use theme-dependent processing selectors." >&2
+        return 1
+    fi
+
+    if [[ "$(grep -F ' - operator,' <<< "$recovery_output" |
+        grep -Fc 'text: `-`')" -ne 1 ]]; then
+        echo "Recovered Erlang directive hyphens still overlap operators." >&2
+        return 1
+    fi
+
+    if ! grep -F ' - identifier.function,' <<< "$recovery_output" |
+        grep -Fq 'text: `helper`'; then
+        echo "Non-directive unary Erlang call lost function highlighting." >&2
+        return 1
+    fi
+
+    echo "Erlang unified directive highlighting regression passed."
+}
+
+assert_erlang_control_flow_highlights() {
+    local actual_count
+    local assertion
+    local capture
+    local expected_count
+    local output
+    local remainder
+    local source_root
+    local token
+    source_root="$(parser_source erlang)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Erlang.novaextension/Queries/erlang/highlights.scm" \
+            "$workspace_root/fixtures/erlang/syntax/control_flow_highlights.erl" 2>&1
+    )"
+
+    for assertion in \
+        'keyword~->~13' \
+        'operator~->~2' \
+        'keyword.modifier~!~1' \
+        'keyword.modifier~<-~4' \
+        'keyword.modifier~<:-~1' \
+        'keyword.modifier~<=~1' \
+        'keyword.modifier~<:=~1' \
+        'keyword.modifier~||~6' \
+        'keyword.modifier~&&~1' \
+        'keyword.modifier~receive~1' \
+        'keyword.modifier~maybe~1' \
+        'keyword.modifier~andalso~1' \
+        'keyword.modifier~orelse~1' \
+        'operator~=>~1' \
+        'operator~:=~2' \
+        'operator~::~1' \
+        'operator~?=~1'; do
+        capture="${assertion%%~*}"
+        remainder="${assertion#*~}"
+        expected_count="${remainder##*~}"
+        token="${remainder%~*}"
+        actual_count="$(grep -F " - $capture," <<< "$output" |
+            grep -Fc "text: \`$token\`")"
+        if [[ "$actual_count" -ne "$expected_count" ]]; then
+            echo "Expected $expected_count Erlang $capture captures for $token; found $actual_count." >&2
+            return 1
+        fi
+    done
+
+    for token in '!' '<-' '<:-' '<=' '<:=' '||' '&&'; do
+        if grep -F ' - operator,' <<< "$output" |
+            grep -Fq "text: \`$token\`"; then
+            echo "Erlang control boundary still overlaps operator: $token" >&2
+            return 1
+        fi
+    done
+
+    for token in begin case if try fun of when catch after else end; do
+        if ! grep -F ' - keyword,' <<< "$output" |
+            grep -Fq "text: \`$token\`"; then
+            echo "Missing structural Erlang keyword capture for: $token" >&2
+            return 1
+        fi
+    done
+
+    for token in receive maybe; do
+        if grep -F ' - keyword,' <<< "$output" |
+            grep -Fq "text: \`$token\`"; then
+            echo "Erlang semantic boundary still overlaps keyword: $token" >&2
+            return 1
+        fi
+    done
+
+    echo "Erlang control-flow highlighting regression passed."
+}
+
+assert_erlang_ignored_variable_highlights() {
+    local output
+    local source_root
+    source_root="$(parser_source erlang)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Erlang.novaextension/Queries/erlang/highlights.scm" \
+            "$workspace_root/fixtures/erlang/syntax/ignored_variables.erl" 2>&1
+    )"
+
+    if [[ "$(grep -F ' - comment.unused,' <<< "$output" |
+        grep -Fc 'text: `_`')" -ne 5 ]]; then
+        echo "Expected five muted anonymous Erlang variables." >&2
+        return 1
+    fi
+
+    if [[ "$(grep -F ' - comment.unused,' <<< "$output" |
+        grep -Fc 'text: `_Expected`')" -ne 1 ]]; then
+        echo "Expected one muted named ignored Erlang variable." >&2
+        return 1
+    fi
+
+    for token in _ _Expected; do
+        if grep -F ' - identifier.variable,' <<< "$output" |
+            grep -Fq "text: \`$token\`"; then
+            echo "Ignored Erlang variable still overlaps the generic variable selector: $token" >&2
+            return 1
+        fi
+    done
+
+    for token in Person Who; do
+        if ! grep -F ' - identifier.variable,' <<< "$output" |
+            grep -Fq "text: \`$token\`"; then
+            echo "Ordinary Erlang variable lost normal highlighting: $token" >&2
+            return 1
+        fi
+    done
+
+    echo "Erlang ignored-variable highlighting regression passed."
 }
 
 assert_heex_elixir_injection_boundaries() {
@@ -640,5 +869,8 @@ assert_heex_elixir_injection_boundaries
 assert_heex_folds
 assert_nova_supported_predicates
 assert_erlang_highlights
+assert_erlang_directive_highlights
+assert_erlang_control_flow_highlights
+assert_erlang_ignored_variable_highlights
 
 echo "Parser corpus and query tests passed."
