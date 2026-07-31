@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replace the extension icon.
 - Preserve native HEEx/HTML highlighting inside `~H` sigils while keeping the
   sigil and heredoc delimiters string-colored.
 - Highlight HEEx braces and directive delimiters independently from their
