@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="gowork">
+    <meta><name>Go Workspace</name><type>config</type><preferred-file-extension>work</preferred-file-extension></meta>
+    <detectors><filename>go.work</filename></detectors>
+    <comments><single><expression>//</expression></single></comments>
+    <tree-sitter language="gowork">
+        <highlights path="gowork/highlights.scm" />
+        <folds path="gowork/folds.scm" />
+        <symbols path="gowork/symbols.scm" />
+    </tree-sitter>
+</syntax>

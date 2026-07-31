@@ -1,0 +1,12 @@
+{
+    "identifier": "stark.go",
+    "name": "Go",
+    "organization": "Stark",
+    "description": "Tree-sitter language support and core fallback completions for Go projects.",
+    "version": "0.1.0",
+    "bugs": "https://github.com/colinstark/nova-extensions/issues",
+    "repository": "https://github.com/colinstark/nova-extensions",
+    "license": "MIT",
+    "categories": ["languages", "completions"],
+    "min_runtime": "14"
+}

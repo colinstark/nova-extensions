@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<completions>
+    <provider name="go.identifier">
+        <syntax>go</syntax>
+        <exclude-selector>string, comment</exclude-selector>
+        <expression>\b[a-zA-Z_][a-zA-Z0-9_]*</expression>
+        <symbols type="package,type,struct,interface,function,method,property,constant,variable,argument" />
+        <identifiers />
+        <set>go.keywords</set>
+        <set>go.values</set>
+        <set>go.types</set>
+        <set>go.functions</set>
+        <set>go.declarations</set>
+    </provider>
+
+    <set name="go.keywords" symbol="statement">
+        <completion string="break" />
+        <completion string="case" />
+        <completion string="chan" />
+        <completion string="const" />
+        <completion string="continue" />
+        <completion string="default" />
+        <completion string="defer" />
+        <completion string="else" />
+        <completion string="fallthrough" />
+        <completion string="for" />
+        <completion string="func" />
+        <completion string="go" />
+        <completion string="goto" />
+        <completion string="if" />
+        <completion string="import" />
+        <completion string="interface" />
+        <completion string="map" />
+        <completion string="package" />
+        <completion string="range" />
+        <completion string="return" />
+        <completion string="select" />
+        <completion string="struct" />
+        <completion string="switch" />
+        <completion string="type" />
+        <completion string="var" />
+    </set>
+
+    <set name="go.values" symbol="constant">
+        <completion string="true" />
+        <completion string="false" />
+        <completion string="nil" />
+        <completion string="iota" />
+    </set>
+
+    <set name="go.types" symbol="type">
+        <completion string="any" />
+        <completion string="bool" />
+        <completion string="byte" />
+        <completion string="comparable" />
+        <completion string="complex64" />
+        <completion string="complex128" />
+        <completion string="error" />
+        <completion string="float32" />
+        <completion string="float64" />
+        <completion string="int" />
+        <completion string="int8" />
+        <completion string="int16" />
+        <completion string="int32" />
+        <completion string="int64" />
+        <completion string="rune" />
+        <completion string="string" />
+        <completion string="uint" />
+        <completion string="uint8" />
+        <completion string="uint16" />
+        <completion string="uint32" />
+        <completion string="uint64" />
+        <completion string="uintptr" />
+    </set>
+
+    <set name="go.functions" symbol="function">
+        <behavior><append>($[value])</append></behavior>
+        <completion string="append" />
+        <completion string="cap" />
+        <completion string="clear" />
+        <completion string="close" />
+        <completion string="complex" />
+        <completion string="copy" />
+        <completion string="delete" />
+        <completion string="imag" />
+        <completion string="len" />
+        <completion string="make" />
+        <completion string="max" />
+        <completion string="min" />
+        <completion string="new" />
+        <completion string="panic" />
+        <completion string="print" />
+        <completion string="println" />
+        <completion string="real" />
+        <completion string="recover" />
+    </set>
+
+    <set name="go.declarations" symbol="statement">
+        <completion string="package"><behavior><append> $[name]</append></behavior></completion>
+        <completion string="import"><behavior suffix="\("><append> (
+  &quot;$[path]&quot;
+)</append></behavior></completion>
+        <completion string="func"><behavior><append> $[name]($[args]) $[result] {
+  $[]
+}</append></behavior></completion>
+        <completion string="type"><behavior><append> $[Name] struct {
+  $[]
+}</append></behavior></completion>
+        <completion string="interface"><behavior><append> {
+  $[]
+}</append></behavior></completion>
+        <completion string="var"><behavior><append> $[name] $[type]</append></behavior></completion>
+        <completion string="const"><behavior><append> $[name] = $[value]</append></behavior></completion>
+    </set>
+</completions>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="gosum">
+    <meta><name>Go Checksums</name><type>config</type><preferred-file-extension>sum</preferred-file-extension></meta>
+    <detectors><filename>go.sum</filename></detectors>
+    <tree-sitter language="gosum">
+        <highlights path="gosum/highlights.scm" />
+        <symbols path="gosum/symbols.scm" />
+    </tree-sitter>
+</syntax>
