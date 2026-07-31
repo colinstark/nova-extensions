@@ -20,7 +20,18 @@
    (quoted_attribute_value
      ["\"" "'"] @tag.attribute.value.delimiter.left
      (attribute_value)? @tag.attribute.value
-     ["\"" "'"] @tag.attribute.value.delimiter.right)]?))
+     ["\"" "'"] @tag.attribute.value.delimiter.right)]?)
+ (#not-eq? @tag.attribute.name "class"))
+
+; Static class lists are CSS selector names rather than ordinary attribute
+; strings. Capture the whole quoted value so its content and quotes inherit
+; one consistent alternate color.
+((attribute
+  (attribute_name) @tag.attribute.name
+  ["="]? @tag.attribute.operator
+  [(attribute_value) @style.selector.class
+   (quoted_attribute_value) @style.selector.class]?)
+ (#eq? @tag.attribute.name "class"))
 
 (special_attribute
   (special_attribute_name) @keyword

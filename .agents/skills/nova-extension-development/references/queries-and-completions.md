@@ -23,6 +23,10 @@ HEEx `special_attribute_name` nodes are colon-prefixed framework directives
 such as `:if`, `:for`, and `:let`, not rendered HTML attributes. Capture them
 as `keyword`, while leaving ordinary `attribute_name` nodes on
 `tag.attribute.name`.
+For a static HEEx `class` attribute, capture the complete
+`quoted_attribute_value` as `style.selector.class` so its content and quotes
+inherit one consistent alternate color. Keep `class={…}` expressions injected
+into Elixir rather than styling their contents as CSS classes.
 
 Nova's JavaScript extension emits `@jsx.tag`, `@jsx.tag.name`,
 `@jsx.tag.attribute.name`, and `@jsx.text`, but the bundled Panic themes do not

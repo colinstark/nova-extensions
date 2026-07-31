@@ -10,6 +10,8 @@
   native HTML palette for tags, components, slots, and attributes.
 - Highlight colon-prefixed HEEx directives such as `:if` as keywords instead
   of ordinary rendered HTML attributes.
+- Highlight complete static HEEx `class` strings, including their quotes, with
+  one consistent CSS class-selector color.
 - Parse each HEEx sigil independently and include both `{…}` braces in nested
   Elixir expressions to avoid stale string styling at injection boundaries.
 - Replace unsupported `any-of?` predicates that caused Nova to apply regex and

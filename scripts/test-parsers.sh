@@ -128,6 +128,18 @@ assert_heex_expression_boundaries() {
         return 1
     fi
 
+    if ! grep -F 'style.selector.class' <<< "$output" |
+        grep -Fq 'text: `"text-sm text-base-content/70"`'; then
+        echo "Static HEEx class strings, including quotes, must share CSS class-selector styling." >&2
+        return 1
+    fi
+
+    if grep -F 'tag.attribute.value' <<< "$output" |
+        grep -Fq 'text: `"text-sm text-base-content/70"`'; then
+        echo "Static HEEx class lists must not retain generic attribute-value styling." >&2
+        return 1
+    fi
+
     if ! grep -E \
         'capture: .*tag\.framework\.name.*text: `message`' \
         <<< "$output" >/dev/null ||
@@ -157,7 +169,7 @@ assert_heex_expression_boundaries() {
         fi
     done
 
-    echo "HEEx expression-boundary and directive-attribute regressions passed."
+    echo "HEEx expression-boundary, directive, and class-list regressions passed."
 }
 
 assert_elixir_module_attribute_color() {
