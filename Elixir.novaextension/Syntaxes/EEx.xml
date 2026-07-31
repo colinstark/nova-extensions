@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="eex">
+    <meta>
+        <name>EEx</name>
+        <type>markup</type>
+        <preferred-file-extension>eex</preferred-file-extension>
+        <parent>html</parent>
+    </meta>
+    <detectors><extension>eex</extension></detectors>
+    <indentation>
+        <increase><expression>&lt;%=?[^%]*\bdo\s*%&gt;\s*$|-&gt;\s*%&gt;\s*$</expression></increase>
+        <decrease><expression>^\s*&lt;%\s*(end|else|after|catch|rescue)\b</expression></decrease>
+    </indentation>
+    <comments>
+        <multiline>
+            <starts-with><expression>&lt;%#</expression></starts-with>
+            <ends-with><expression>%&gt;</expression></ends-with>
+        </multiline>
+    </comments>
+    <injection><expression>^(eex|EEx)$</expression></injection>
+    <tree-sitter language="embedded_template">
+        <highlights path="eex/highlights.scm" />
+        <injections path="eex/injections.scm" />
+    </tree-sitter>
+</syntax>

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<completions>
+    <provider name="elixir.identifier">
+        <syntax>elixir</syntax>
+        <exclude-selector>string, comment</exclude-selector>
+        <expression>\b[a-zA-Z_][a-zA-Z0-9_?!]*</expression>
+        <symbols type="module,class,function,method,constant,variable,argument,type,struct,interface" />
+        <identifiers />
+        <set>elixir.keywords</set>
+        <set>elixir.values</set>
+        <set>elixir.definitions</set>
+        <set>elixir.special-forms</set>
+    </provider>
+
+    <provider name="heex.elixir-expression">
+        <syntax>heex</syntax>
+        <exclude-selector>string, comment</exclude-selector>
+        <expression>\b[a-zA-Z_][a-zA-Z0-9_?!]*</expression>
+        <query>
+            (expression) @provider.subtree
+            (directive) @provider.subtree
+        </query>
+        <symbols type="module,class,function,method,constant,variable,argument,type,struct,interface" />
+        <identifiers />
+        <set>elixir.keywords</set>
+        <set>elixir.values</set>
+        <set>elixir.definitions</set>
+        <set>elixir.special-forms</set>
+    </provider>
+
+    <provider name="eex.elixir-expression">
+        <syntax>eex</syntax>
+        <exclude-selector>string, comment</exclude-selector>
+        <expression>\b[a-zA-Z_][a-zA-Z0-9_?!]*</expression>
+        <query>(code) @provider.subtree</query>
+        <symbols type="module,class,function,method,constant,variable,argument,type,struct,interface" />
+        <identifiers />
+        <set>elixir.keywords</set>
+        <set>elixir.values</set>
+        <set>elixir.definitions</set>
+        <set>elixir.special-forms</set>
+    </provider>
+
+    <set name="elixir.keywords" symbol="statement">
+        <completion string="after" />
+        <completion string="and" />
+        <completion string="catch" />
+        <completion string="do" />
+        <completion string="else" />
+        <completion string="end" />
+        <completion string="fn">
+            <behavior><append> $[args] -&gt; $[] end</append></behavior>
+        </completion>
+        <completion string="in" />
+        <completion string="not" />
+        <completion string="or" />
+        <completion string="rescue" />
+        <completion string="when" />
+    </set>
+
+    <set name="elixir.values" symbol="constant">
+        <completion string="true" />
+        <completion string="false" />
+        <completion string="nil" />
+        <completion string="__MODULE__" />
+        <completion string="__DIR__" />
+        <completion string="__ENV__" />
+        <completion string="__CALLER__" />
+        <completion string="__STACKTRACE__" />
+    </set>
+
+    <set name="elixir.definitions" symbol="statement">
+        <completion string="defmodule">
+            <behavior><append> $[Module] do
+  $[]
+end</append></behavior>
+        </completion>
+        <completion string="def">
+            <behavior><append> $[name]($[args]) do
+  $[]
+end</append></behavior>
+        </completion>
+        <completion string="defp">
+            <behavior><append> $[name]($[args]) do
+  $[]
+end</append></behavior>
+        </completion>
+        <completion string="defmacro">
+            <behavior><append> $[name]($[args]) do
+  $[]
+end</append></behavior>
+        </completion>
+        <completion string="defstruct">
+            <behavior><append> [$[fields]]</append></behavior>
+        </completion>
+        <completion string="defprotocol">
+            <behavior><append> $[Protocol] do
+  $[]
+end</append></behavior>
+        </completion>
+        <completion string="defimpl">
+            <behavior><append> $[Protocol], for: $[Type] do
+  $[]
+end</append></behavior>
+        </completion>
+        <completion string="@doc" symbol="property">
+            <behavior><append> &quot;$[documentation]&quot;</append></behavior>
+        </completion>
+        <completion string="@spec" symbol="property">
+            <behavior><append> $[name]($[types]) :: $[return]</append></behavior>
+        </completion>
+    </set>
+
+    <set name="elixir.special-forms" symbol="statement">
+        <completion string="alias"><behavior><append> $[Module]</append></behavior></completion>
+        <completion string="case"><behavior><append> $[value] do
+  $[pattern] -&gt; $[]
+end</append></behavior></completion>
+        <completion string="cond"><behavior><append> do
+  $[condition] -&gt; $[]
+end</append></behavior></completion>
+        <completion string="for"><behavior><append> $[item] &lt;- $[enumerable] do
+  $[]
+end</append></behavior></completion>
+        <completion string="if"><behavior><append> $[condition] do
+  $[]
+end</append></behavior></completion>
+        <completion string="import"><behavior><append> $[Module]</append></behavior></completion>
+        <completion string="quote"><behavior><append> do
+  $[]
+end</append></behavior></completion>
+        <completion string="receive"><behavior><append> do
+  $[pattern] -&gt; $[]
+end</append></behavior></completion>
+        <completion string="require"><behavior><append> $[Module]</append></behavior></completion>
+        <completion string="try"><behavior><append> do
+  $[]
+rescue
+  $[exception] -&gt; $[]
+end</append></behavior></completion>
+        <completion string="unless"><behavior><append> $[condition] do
+  $[]
+end</append></behavior></completion>
+        <completion string="use"><behavior><append> $[Module]</append></behavior></completion>
+        <completion string="with"><behavior><append> $[pattern] &lt;- $[value] do
+  $[]
+end</append></behavior></completion>
+    </set>
+</completions>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="elixir">
+    <meta>
+        <name>Elixir</name>
+        <type>script</type>
+        <preferred-file-extension>ex</preferred-file-extension>
+    </meta>
+    <detectors><extension>ex,exs</extension></detectors>
+    <indentation>
+        <increase><expression>\b(do|fn|case|cond|receive|try|unless|with)\b(?!.*\bend\b)|(-&gt;)\s*$</expression></increase>
+        <decrease><expression>^\s*(end|else|after|catch|rescue)\b</expression></decrease>
+    </indentation>
+    <comments><single><expression>#</expression></single></comments>
+    <autoclosing-pairs>
+        <pair open="{" close="}" />
+        <pair open="[" close="]" />
+        <pair open="(" close=")" />
+        <pair open="&quot;" close="&quot;" notIn="string,comment" />
+    </autoclosing-pairs>
+    <injection><expression>^(elixir|Elixir)$</expression></injection>
+    <tree-sitter language="elixir">
+        <highlights path="elixir/highlights.scm" />
+        <injections path="elixir/injections.scm" />
+        <folds path="elixir/folds.scm" />
+        <symbols path="elixir/symbols.scm" />
+    </tree-sitter>
+</syntax>

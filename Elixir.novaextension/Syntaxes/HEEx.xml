@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="heex">
+    <meta>
+        <name>HEEx</name>
+        <type>markup</type>
+        <preferred-file-extension>heex</preferred-file-extension>
+        <parent>html</parent>
+    </meta>
+    <detectors><extension>heex</extension></detectors>
+    <indentation>
+        <increase><expression>&lt;(?!/|!)(?:[\w.:-]+)\b[^&gt;]*(?&lt;!/)&gt;\s*$|\bdo\s*$|-&gt;\s*$</expression></increase>
+        <decrease><expression>^\s*(&lt;/|&lt;%?\s*end\b)</expression></decrease>
+    </indentation>
+    <comments>
+        <multiline>
+            <starts-with><expression>&lt;!--</expression></starts-with>
+            <ends-with><expression>--&gt;</expression></ends-with>
+        </multiline>
+    </comments>
+    <autoclosing-pairs>
+        <pair open="{" close="}" />
+        <pair open="[" close="]" />
+        <pair open="(" close=")" />
+        <pair open="&quot;" close="&quot;" notIn="string,comment" />
+    </autoclosing-pairs>
+    <injection><expression>^(heex|HEEx)$</expression></injection>
+    <tree-sitter language="heex">
+        <highlights path="heex/highlights.scm" />
+        <injections path="heex/injections.scm" />
+        <folds path="heex/folds.scm" />
+        <symbols path="heex/symbols.scm" />
+    </tree-sitter>
+</syntax>
