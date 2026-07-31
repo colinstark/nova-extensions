@@ -4,15 +4,16 @@
   [(partial_expression_value)
    (ending_expression_value)] @injection.content)
  (#set! injection.language "elixir")
- (#set! injection.include-children)
+ (#set! injection.reset)
  (#set! injection.combined))
 
 ((directive (expression_value) @injection.content)
- (#set! injection.language "elixir"))
-
-((expression (expression_value) @injection.content)
  (#set! injection.language "elixir")
- (#set! injection.include-children))
+ (#set! injection.reset))
+
+((expression) @injection.content
+ (#set! injection.language "elixir")
+ (#set! injection.reset))
 
 ((tag
   (start_tag (tag_name) @_name)

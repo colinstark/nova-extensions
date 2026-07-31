@@ -1,7 +1,7 @@
 (call
   target: (identifier) @_definition
   (arguments (alias) @name)
-  (#any-of? @_definition "defmodule" "defprotocol")
+  (#match? @_definition "^(defmodule|defprotocol)$")
   (#set! role module)) @subtree
 
 (call
@@ -12,7 +12,7 @@
      (binary_operator
        left: (call target: (identifier) @name)
        operator: "when")])
-  (#any-of? @_definition "def" "defp" "defdelegate" "defguard" "defguardp")
+  (#match? @_definition "^(def|defp|defdelegate|defguard|defguardp)$")
   (#set! role function-or-method)) @subtree
 
 (call
@@ -23,7 +23,7 @@
      (binary_operator
        left: (call target: (identifier) @name)
        operator: "when")])
-  (#any-of? @_definition "defmacro" "defmacrop")
+  (#match? @_definition "^(defmacro|defmacrop)$")
   (#set! role function)) @subtree
 
 (call

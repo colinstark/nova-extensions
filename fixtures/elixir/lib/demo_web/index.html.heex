@@ -1,10 +1,28 @@
 <section class="demo">
   <h1>Hello, {@name}</h1>
+  <Layouts.app
+    flash={@flash}
+    current_scope={@current_scope}
+    active_tab={:for_you}
+  >
+    <p :if={@has_profile && !@loading} class="text-sm text-base-content/70">
+      {gettext(
+        "Based on your quiz — ranked by how well each role fits how you work."
+      )}
+    </p>
+  </Layouts.app>
+
   <.button :if={@enabled} phx-click="save">
     Save
   </.button>
 
+  <.empty_state :if={!@enabled}>
+    <:message>No results</:message>
+  </.empty_state>
+
   <%= for item <- @items do %>
     <span id={"item-#{item.id}"}>{item.name}</span>
+  <% else %>
+    <span>No items</span>
   <% end %>
 </section>

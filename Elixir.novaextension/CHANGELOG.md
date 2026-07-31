@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased
+
+- Preserve native HEEx/HTML highlighting inside `~H` sigils while keeping the
+  sigil and heredoc delimiters string-colored.
+- Highlight HEEx braces and directive delimiters independently from their
+  injected Elixir expressions.
+- Reset inherited sigil styling at the HEEx injection boundary and use Nova's
+  native HTML palette for tags, components, slots, and attributes.
+- Highlight colon-prefixed HEEx directives such as `:if` as keywords instead
+  of ordinary rendered HTML attributes.
+- Parse each HEEx sigil independently and include both `{…}` braces in nested
+  Elixir expressions to avoid stale string styling at injection boundaries.
+- Replace unsupported `any-of?` predicates that caused Nova to apply regex and
+  generic string scopes to HEEx sigils.
+- Give both halves of module attributes such as `@impl` one color and leave
+  structural brackets in the brighter default foreground.
+- Give documentation attributes such as `@moduledoc` one consistent
+  documentation color across the `@`, name, and content.
+- Give type and contract attributes such as `@spec`, `@type`, and `@callback`
+  one consistent type color across the `@` and attribute name.
+- Distinguish HEEx slots from rendered tags and Gettext framework calls from
+  markup names in Panic Dark.
+- Highlight Elixir atoms as symbolic values so they remain visually distinct
+  in both bundled Panic themes.
+- Distinguish keyword-list and struct-field keys from `nil`, booleans, and
+  numeric values, and emphasize `defstruct` and `defexception` as data-shape
+  declarations.
+- Emphasize the pipeline operator (`|>`) as a visually distinct modifier
+  instead of a generic operator.
+- Use one uninterrupted keyword color for declarations, control-flow forms,
+  block boundaries, and branch arrows.
+- Distinguish the control-effect invocations `throw`, `raise`, `reraise`, and
+  `super` from ordinary local function calls.
+- Distinguish lexical directives from declarations and control-flow forms.
+- Emphasize `receive` as a process-mailbox boundary and `quote`, `unquote`, and
+  `unquote_splicing` as boundaries between executable code and AST data.
+- Fold `~H` bodies and paired HEEx tags, components, and slots.
+
 ## 0.1.0
 
 - Add Tree-sitter definitions for Elixir, HEEx, and EEx.
