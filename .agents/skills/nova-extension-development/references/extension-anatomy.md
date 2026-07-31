@@ -6,7 +6,9 @@ Nova language bundles contain `extension.json`, user documentation, license and
 notices, icons, and `Syntaxes/`, `Queries/`, and `Completions/` directories.
 Tree-sitter-only language extensions do not need a `main` script, activation
 events, subprocess entitlements, filesystem entitlements, or network
-entitlements.
+entitlements. Elixir and Go may include a narrowly scoped `Scripts/` runtime
+for optional format on save (`process` + readonly `filesystem` only). Erlang
+stays runtime-free.
 
 ## Manifest rules
 

@@ -10,6 +10,22 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ERRORS: list[str] = []
 
+# Bundles permitted a narrowly scoped format-on-save runtime.
+FORMAT_ON_SAVE_BUNDLES = {
+    "Elixir.novaextension": {
+        "preference_key": "elixir.format-on-save",
+        "activation_languages": {"elixir", "heex", "eex"},
+        "required_scripts": ("main.js", "format-on-save.js", "core.js"),
+        "formatter_command": "mix",
+    },
+    "Go.novaextension": {
+        "preference_key": "go.format-on-save",
+        "activation_languages": {"go"},
+        "required_scripts": ("main.js", "format-on-save.js", "core.js"),
+        "formatter_command": "gofmt",
+    },
+}
+
 
 def error(message: str) -> None:
     ERRORS.append(message)
@@ -19,6 +35,127 @@ def command(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         args, check=False, capture_output=True, text=True
     )
+
+
+def validate_format_on_save_runtime(
+    bundle: pathlib.Path, manifest: dict, spec: dict
+) -> None:
+    manifest_path = bundle / "extension.json"
+    if manifest.get("main") != "main.js":
+        error(f"{manifest_path}: main must be main.js for format-on-save")
+
+    activation = set(manifest.get("activationEvents") or [])
+    expected = {f"onLanguage:{name}" for name in spec["activation_languages"]}
+    if activation != expected:
+        error(
+            f"{manifest_path}: activationEvents must be "
+            f"{sorted(expected)}, got {sorted(activation)}"
+        )
+
+    entitlements = manifest.get("entitlements")
+    if not isinstance(entitlements, dict):
+        error(f"{manifest_path}: format-on-save requires entitlements")
+        return
+    if entitlements.get("process") is not True:
+        error(f"{manifest_path}: process entitlement must be true")
+    if entitlements.get("filesystem") != "readonly":
+        error(f"{manifest_path}: filesystem entitlement must be readonly")
+    allowed = {"process", "filesystem"}
+    extra = sorted(set(entitlements) - allowed)
+    if extra:
+        error(f"{manifest_path}: unexpected entitlements {', '.join(extra)}")
+
+    preference_key = spec["preference_key"]
+    config = manifest.get("config")
+    if not isinstance(config, list) or not config:
+        error(f"{manifest_path}: missing global format-on-save config")
+    else:
+        global_pref = next(
+            (
+                item
+                for item in config
+                if isinstance(item, dict) and item.get("key") == preference_key
+            ),
+            None,
+        )
+        if not global_pref:
+            error(f"{manifest_path}: missing config key {preference_key}")
+        else:
+            if global_pref.get("type") != "boolean":
+                error(f"{manifest_path}: {preference_key} must be boolean")
+            if global_pref.get("default") is not False:
+                error(f"{manifest_path}: {preference_key} default must be false")
+
+    workspace = manifest.get("configWorkspace")
+    if not isinstance(workspace, list) or not workspace:
+        error(f"{manifest_path}: missing workspace format-on-save config")
+    else:
+        workspace_pref = next(
+            (
+                item
+                for item in workspace
+                if isinstance(item, dict) and item.get("key") == preference_key
+            ),
+            None,
+        )
+        if not workspace_pref:
+            error(
+                f"{manifest_path}: missing configWorkspace key {preference_key}"
+            )
+        else:
+            if workspace_pref.get("type") != "enum":
+                error(
+                    f"{manifest_path}: workspace {preference_key} must be enum"
+                )
+            values = workspace_pref.get("values") or []
+            raw_values = {
+                item[0] if isinstance(item, list) else item for item in values
+            }
+            expected_values = {"inherit", "enable", "disable"}
+            if raw_values != expected_values:
+                error(
+                    f"{manifest_path}: workspace {preference_key} values must "
+                    f"be {sorted(expected_values)}"
+                )
+            if workspace_pref.get("default") != "inherit":
+                error(
+                    f"{manifest_path}: workspace {preference_key} default "
+                    "must be inherit"
+                )
+
+    scripts_dir = bundle / "Scripts"
+    if not scripts_dir.is_dir():
+        error(f"{bundle}: missing Scripts directory")
+        return
+
+    expected_scripts = set(spec["required_scripts"])
+    found_scripts = {path.name for path in scripts_dir.glob("*.js")}
+    missing_scripts = sorted(expected_scripts - found_scripts)
+    if missing_scripts:
+        error(f"{scripts_dir}: missing {', '.join(missing_scripts)}")
+    extra_scripts = sorted(found_scripts - expected_scripts)
+    if extra_scripts:
+        error(f"{scripts_dir}: unexpected scripts {', '.join(extra_scripts)}")
+    for path in scripts_dir.iterdir():
+        if path.is_dir():
+            error(f"{scripts_dir}: nested directories are not allowed")
+        elif path.suffix != ".js":
+            error(f"{scripts_dir}: only .js files are allowed ({path.name})")
+
+    core_path = scripts_dir / "core.js"
+    if core_path.exists():
+        core_text = core_path.read_text()
+        if f'"{preference_key}"' not in core_text and (
+            f"'{preference_key}'" not in core_text
+        ):
+            error(f"{core_path}: missing preference key {preference_key}")
+        formatter = spec["formatter_command"]
+        if formatter not in core_text and formatter not in (
+            scripts_dir / "format-on-save.js"
+        ).read_text():
+            error(
+                f"{scripts_dir}: format-on-save must invoke {formatter}"
+            )
 
 
 def validate_manifest(bundle: pathlib.Path) -> None:
@@ -47,7 +184,11 @@ def validate_manifest(bundle: pathlib.Path) -> None:
         error(f"{manifest_path}: min_runtime must be 14")
     if manifest.get("organization") != "Stark":
         error(f"{manifest_path}: organization must be Stark")
-    if "entitlements" in manifest or "main" in manifest:
+
+    runtime_spec = FORMAT_ON_SAVE_BUNDLES.get(bundle.name)
+    if runtime_spec:
+        validate_format_on_save_runtime(bundle, manifest, runtime_spec)
+    elif "entitlements" in manifest or "main" in manifest:
         error(f"{manifest_path}: syntax bundles must not have runtime code")
 
 
@@ -221,7 +362,8 @@ def validate_bundle(bundle: pathlib.Path) -> None:
     ):
         if not (bundle / required).exists():
             error(f"{bundle}: missing {required}")
-    if (bundle / "Scripts").exists():
+    scripts_dir = bundle / "Scripts"
+    if scripts_dir.exists() and bundle.name not in FORMAT_ON_SAVE_BUNDLES:
         error(f"{bundle}: Scripts directory is not allowed")
 
 
@@ -234,6 +376,13 @@ def main() -> int:
         validate_bundle(ROOT / bundle_name)
     validate_parsers()
     validate_registry()
+
+    format_test = ROOT / "scripts" / "test-format-on-save.js"
+    if format_test.exists():
+        result = command("node", str(format_test))
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout or "failed").strip()
+            error(f"format-on-save tests failed: {detail}")
 
     if ERRORS:
         print("Validation failed:", file=sys.stderr)

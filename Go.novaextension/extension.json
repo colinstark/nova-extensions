@@ -2,11 +2,42 @@
     "identifier": "stark.go",
     "name": "Go",
     "organization": "Stark",
-    "description": "Tree-sitter language support and rich offline completions for Go projects.",
+    "description": "Tree-sitter language support, rich offline completions, and optional gofmt format-on-save for Go projects.",
     "version": "0.1.0",
     "bugs": "https://github.com/colinstark/nova-extensions/issues",
     "repository": "https://github.com/colinstark/nova-extensions",
     "license": "MIT",
     "categories": ["languages", "completions"],
-    "min_runtime": "14"
+    "min_runtime": "14",
+    "main": "main.js",
+    "activationEvents": [
+        "onLanguage:go"
+    ],
+    "entitlements": {
+        "process": true,
+        "filesystem": "readonly"
+    },
+    "config": [
+        {
+            "key": "go.format-on-save",
+            "title": "Format on Save",
+            "description": "Run gofmt on local .go files before save. Disabled by default. Uses the gofmt that ships with the Go toolchain on PATH.",
+            "type": "boolean",
+            "default": false
+        }
+    ],
+    "configWorkspace": [
+        {
+            "key": "go.format-on-save",
+            "title": "Format on Save",
+            "description": "Override the global format-on-save preference for this workspace.",
+            "type": "enum",
+            "values": [
+                ["inherit", "Inherit Global Preference"],
+                ["enable", "Enable"],
+                ["disable", "Disable"]
+            ],
+            "default": "inherit"
+        }
+    ]
 }

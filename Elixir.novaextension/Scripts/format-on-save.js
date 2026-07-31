@@ -1,0 +1,289 @@
+const core = require("./core.js");
+
+const MARKER_GROUPS = [[".formatter.exs"], ["mix.exs"]];
+
+class FormatOnSave {
+  constructor() {
+    this.disposables = new CompositeDisposable();
+    this.saveListeners = new WeakMap();
+    /** @type {WeakMap<object, {generation: number, process: object|null}>} */
+    this.runs = new WeakMap();
+    this.lastWarningKey = null;
+  }
+
+  start() {
+    this.disposables.add(
+      nova.workspace.onDidAddTextEditor(this.didAddTextEditor.bind(this))
+    );
+  }
+
+  dispose() {
+    this.disposables.dispose();
+  }
+
+  didAddTextEditor(editor) {
+    if (this.saveListeners.has(editor)) {
+      return;
+    }
+    const disposable = editor.onWillSave(this.editorWillSave.bind(this));
+    this.saveListeners.set(editor, disposable);
+    this.disposables.add(disposable);
+  }
+
+  isEnabled() {
+    const workspaceValue = nova.workspace.config.get(core.PREFERENCE_KEY);
+    const globalValue = nova.config.get(core.PREFERENCE_KEY);
+    return core.isFormatEnabled(workspaceValue, globalValue);
+  }
+
+  async editorWillSave(editor) {
+    if (!this.isEnabled()) {
+      return;
+    }
+    if (!core.isSupportedDocument(editor.document)) {
+      return;
+    }
+
+    const previous = this.runs.get(editor);
+    if (previous && previous.process) {
+      try {
+        previous.process.terminate();
+      } catch (error) {
+        // ignore
+      }
+    }
+
+    const run = {
+      generation: previous ? previous.generation + 1 : 1,
+      process: null,
+    };
+    this.runs.set(editor, run);
+
+    try {
+      await this.formatEditor(editor, run);
+    } catch (error) {
+      this.handleFailure(editor, error);
+    }
+  }
+
+  async formatEditor(editor, run) {
+    const document = editor.document;
+    const path = document.path;
+    const original = editor.getTextInRange(new Range(0, document.length));
+
+    const projectRoot = core.resolveProjectRoot(
+      nova.path.dirname(path),
+      nova.workspace.path || null,
+      MARKER_GROUPS,
+      {
+        join: (...parts) => nova.path.join(...parts),
+        dirname: (p) => nova.path.dirname(p),
+        pathExists: (candidate) => {
+          try {
+            return Boolean(nova.fs.stat(candidate));
+          } catch (error) {
+            return false;
+          }
+        },
+      }
+    );
+
+    let formatted;
+    try {
+      formatted = await this.runFormatter(
+        core.buildMixFormatArgs(path),
+        original,
+        projectRoot,
+        editor,
+        run
+      );
+    } catch (error) {
+      if (error && error.cancelled) {
+        return;
+      }
+      throw error;
+    }
+
+    if (!this.isCurrentRun(editor, run)) {
+      return;
+    }
+
+    const current = editor.getTextInRange(new Range(0, editor.document.length));
+    if (!core.shouldReplaceBuffer(original, current, formatted)) {
+      if (formatted === original) {
+        this.clearWarning();
+      }
+      return;
+    }
+
+    const cursorEnd = editor.selectedRange.end;
+    await editor.edit((edit) => {
+      edit.replace(new Range(0, editor.document.length), formatted);
+    });
+    const position = Math.min(cursorEnd, editor.document.length);
+    editor.selectedRanges = [new Range(position, position)];
+    this.clearWarning();
+  }
+
+  isCurrentRun(editor, run) {
+    const current = this.runs.get(editor);
+    return Boolean(current && current.generation === run.generation);
+  }
+
+  runFormatter(args, input, cwd, editor, run) {
+    return new Promise((resolve, reject) => {
+      let process;
+      try {
+        process = new Process("/usr/bin/env", {
+          args: args,
+          cwd: cwd || undefined,
+          stdio: ["pipe", "pipe", "pipe"],
+        });
+      } catch (error) {
+        reject(this.normalizeLaunchError(error));
+        return;
+      }
+
+      run.process = process;
+
+      let stdout = "";
+      let stderr = "";
+      let settled = false;
+
+      const finish = (fn, value) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        if (run.process === process) {
+          run.process = null;
+        }
+        fn(value);
+      };
+
+      const timer = setTimeout(() => {
+        try {
+          process.terminate();
+        } catch (error) {
+          // ignore
+        }
+        const err = new Error(
+          `mix format timed out after ${core.TIMEOUT_MS}ms`
+        );
+        err.code = "timeout";
+        finish(reject, err);
+      }, core.TIMEOUT_MS);
+
+      process.onStdout((line) => {
+        stdout += line;
+      });
+      process.onStderr((line) => {
+        stderr += line;
+      });
+      process.onDidExit((status) => {
+        if (!this.isCurrentRun(editor, run)) {
+          const err = new Error("cancelled");
+          err.cancelled = true;
+          finish(reject, err);
+          return;
+        }
+        if (status === 0) {
+          finish(resolve, stdout);
+          return;
+        }
+        const message =
+          (stderr && stderr.trim()) ||
+          (stdout && stdout.trim()) ||
+          `mix format exited with status ${status}`;
+        const err = new Error(message);
+        err.status = status;
+        err.code = status === 127 ? "not-found" : "exit";
+        finish(reject, err);
+      });
+
+      try {
+        process.start();
+      } catch (error) {
+        finish(reject, this.normalizeLaunchError(error));
+        return;
+      }
+
+      try {
+        const writer = process.stdin.getWriter();
+        writer.write(input).then(
+          () => writer.close(),
+          (writeError) => {
+            try {
+              process.terminate();
+            } catch (error) {
+              // ignore
+            }
+            finish(reject, writeError);
+          }
+        );
+      } catch (error) {
+        try {
+          process.terminate();
+        } catch (terminateError) {
+          // ignore
+        }
+        finish(reject, error);
+      }
+    });
+  }
+
+  normalizeLaunchError(error) {
+    const err = new Error(
+      error && error.message ? error.message : "Unable to start mix format"
+    );
+    err.code = "not-found";
+    return err;
+  }
+
+  handleFailure(editor, error) {
+    if (error && error.cancelled) {
+      return;
+    }
+    const path = editor.document && editor.document.path;
+    const detail =
+      error && error.stack
+        ? String(error.stack)
+        : error && error.message
+          ? String(error.message)
+          : String(error);
+    console.error(
+      `Elixir format-on-save failed for ${path || "(unknown)"}: ${detail}`
+    );
+
+    let userMessage = "mix format failed; saved without formatting.";
+    if (error && error.code === "timeout") {
+      userMessage = "mix format timed out; saved without formatting.";
+    } else if (error && error.code === "not-found") {
+      userMessage = "mix was not found; saved without formatting.";
+    }
+
+    if (this.lastWarningKey === userMessage) {
+      return;
+    }
+    this.lastWarningKey = userMessage;
+
+    const request = new NotificationRequest("elixir-format-on-save");
+    request.title = "Elixir";
+    request.body = userMessage;
+    nova.notifications.add(request).catch((notifyError) => {
+      console.error(notifyError);
+    });
+  }
+
+  clearWarning() {
+    this.lastWarningKey = null;
+    try {
+      nova.notifications.cancel("elixir-format-on-save");
+    } catch (error) {
+      // ignore
+    }
+  }
+}
+
+module.exports = { FormatOnSave };

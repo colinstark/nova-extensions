@@ -11,6 +11,27 @@ Tree-sitter language support for Elixir, HEEx, and EEx on Nova 14 or newer.
 - Contextual completions for common standard-library, OTP, Phoenix, Ecto,
   Plug, Mix, ExUnit, and Logger modules
 - Completions for symbols indexed from the current workspace
+- Optional format on save via the project's `mix format`
+
+## Format on save
+
+Format on save is **disabled by default**. Enable it in Extension Preferences,
+or override it per workspace (inherit / enable / disable).
+
+When enabled, saving a local `.ex`, `.exs`, `.heex`, or `.eex` file runs:
+
+```sh
+mix format - --stdin-filename /absolute/path/to/file
+```
+
+The unsaved buffer is sent on standard input so the previous on-disk contents
+are never formatted by mistake. The working directory is the nearest project
+root with `.formatter.exs` or `mix.exs` inside the workspace. Remote and
+untitled documents are left unchanged. Failures leave the original buffer
+intact and report details in the Extension Console.
+
+This path does not require Expert. The extension does not install Elixir or
+Mix; `mix` must already be on your `PATH`.
 
 ## Semantic language features
 
@@ -18,7 +39,7 @@ Nova 14 can connect this syntax to
 [Expert](https://expert-lsp.org/), the official Elixir language server. Expert
 provides semantic completion, diagnostics, hover information, formatting, and
 code navigation. A locally testable registry draft is included in the source
-repository; the extension itself does not download or run tools.
+repository; the extension itself does not download or run language-server tools.
 
 ## Supported files
 

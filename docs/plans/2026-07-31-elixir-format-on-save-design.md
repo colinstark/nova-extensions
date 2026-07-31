@@ -94,9 +94,11 @@ Nova 14 acceptance covers all preference states and file types, custom
 missing Mix, formatter errors, nested projects, and behavior with Expert both
 disabled and enabled.
 
-The repository validator will permit the narrowly scoped Elixir runtime and
-process entitlement. The Go and Erlang extensions remain runtime-free and
-entitlement-free.
+The repository validator will permit the narrowly scoped Elixir and Go
+format-on-save runtimes (process + readonly filesystem). Erlang remains
+runtime-free and entitlement-free. Go uses the same preference, concurrency,
+and failure model with the toolchain `gofmt` on standard input for local `.go`
+files only.
 
 ## Out of scope
 

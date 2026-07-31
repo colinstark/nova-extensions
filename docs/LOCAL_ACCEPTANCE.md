@@ -37,6 +37,16 @@ scripts/validate.sh
 - [ ] HEEx tags/components fold and appear as symbols.
 - [ ] `.eex` selects EEx and highlights HTML plus injected Elixir.
 - [ ] Stopping Expert does not remove syntax highlighting or fallback completions.
+- [ ] Format on save is off by default; enabling the global preference formats
+  local `.ex`, `.exs`, `.heex`, and `.eex` buffers with `mix format` on save.
+- [ ] Workspace override can force enable/disable independent of the global
+  preference; inherit follows the global setting.
+- [ ] Cursor/selection remains usable after a successful format-on-save.
+- [ ] Missing Mix, formatter errors, and timeouts leave the original document
+  and report a concise warning; identical failures stay quiet until success.
+- [ ] Nested/umbrella project roots pick up the intended `.formatter.exs`.
+- [ ] Format on save works with Expert disabled and still works with Expert
+  enabled (does not require the language server).
 
 ## Go extension
 
@@ -50,6 +60,16 @@ scripts/validate.sh
 - [ ] `go.mod`, `go.work`, and `go.sum` select their exact syntaxes.
 - [ ] Directives and metadata highlight; grouped directives fold where applicable.
 - [ ] Stopping gopls does not remove syntax highlighting or fallback completions.
+- [ ] Format on save is off by default; enabling the global preference formats
+  local `.go` buffers with toolchain `gofmt` on save.
+- [ ] Workspace override can force enable/disable independent of the global
+  preference; inherit follows the global setting.
+- [ ] `go.mod` / `go.work` / `go.sum` are not reformatted on save.
+- [ ] Cursor/selection remains usable after a successful format-on-save.
+- [ ] Missing gofmt, syntax errors, and timeouts leave the original document
+  and report a concise warning; identical failures stay quiet until success.
+- [ ] Format on save works with gopls disabled and still works with gopls
+  enabled (does not require the language server).
 
 ## Erlang extension
 
@@ -91,7 +111,9 @@ scripts/validate.sh
 - [ ] `scripts/package.sh` succeeds.
 - [ ] Each generated ZIP installs cleanly as a development build.
 - [ ] Icons, README, changelog, license, and notices display correctly.
-- [ ] No extension requests process, network, or filesystem entitlements.
+- [ ] Erlang requests no process, network, or filesystem entitlements.
+- [ ] Elixir and Go request only `process` plus readonly `filesystem` for
+  format on save, and no network entitlement.
 
 Do not publish, create a release, or open a registry PR until every applicable
 item passes and the user gives explicit authorization.
