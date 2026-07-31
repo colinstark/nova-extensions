@@ -3,7 +3,7 @@
     <provider name="go.identifier">
         <syntax>go</syntax>
         <exclude-selector>string, comment</exclude-selector>
-        <expression>\b[a-zA-Z_][a-zA-Z0-9_]*</expression>
+        <expression>(?&lt;!\.)\b[a-zA-Z_][a-zA-Z0-9_]*</expression>
         <symbols type="package,type,struct,interface,function,method,property,constant,variable,argument" />
         <identifiers />
         <set>go.keywords</set>

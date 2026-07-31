@@ -7,7 +7,9 @@ Tree-sitter language support for Elixir, HEEx, and EEx on Nova 14 or newer.
 - Syntax highlighting and embedded-language highlighting
 - Code folding and document symbols
 - Comments, indentation, and matching pairs
-- Stable language keywords and common declaration completions
+- Stable language forms, Kernel functions, guards, built-in types, and sigils
+- Contextual completions for common standard-library, OTP, Phoenix, Ecto,
+  Plug, Mix, ExUnit, and Logger modules
 - Completions for symbols indexed from the current workspace
 
 ## Semantic language features

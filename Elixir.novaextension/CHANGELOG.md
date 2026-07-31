@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add extensive offline Kernel, guard, type, standard-library, OTP, Phoenix,
+  Ecto, Plug, Mix, ExUnit, and Logger completions.
+- Select module APIs contextually after qualified Elixir calls.
 - Replace the extension icon.
 - Preserve native HEEx/HTML highlighting inside `~H` sigils while keeping the
   sigil and heredoc delimiters string-colored.

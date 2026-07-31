@@ -24,7 +24,10 @@ scripts/validate.sh
 - [ ] Modules and public/private functions appear in the Symbols sidebar.
 - [ ] `do`/`end`, anonymous functions, collections, and clauses fold correctly.
 - [ ] Comment toggling, indentation, and automatic pairs behave correctly.
-- [ ] With Expert disabled, keywords, core forms, and local symbols complete.
+- [ ] With Expert disabled, keywords, core forms, Kernel functions, guards,
+  types, and local symbols complete.
+- [ ] With Expert disabled, `Enum.`, `GenServer.`, `Phoenix.Controller.`,
+  `Ecto.Changeset.`, and `Plug.Conn.` show only their contextual APIs.
 - [ ] `.heex` selects HEEx and highlights tags, components, slots, attributes, directives, and injected Elixir.
 - [ ] Inside `~H"""…"""`, only `~H` and the heredoc delimiters retain string styling; the body uses HEEx/HTML styling.
 - [ ] Both braces in `{…}` use bracket styling, including multiline expressions and component attributes.
@@ -42,6 +45,8 @@ scripts/validate.sh
 - [ ] Functions, methods, types, literals, imports, constants, and variables fold correctly.
 - [ ] Comment toggling, indentation, and automatic pairs behave correctly.
 - [ ] With gopls disabled, keywords, built-ins, declaration forms, and local symbols complete.
+- [ ] With gopls disabled, `fmt.`, `strings.`, `http.`, `json.`, and `time.`
+  show only their contextual standard-library APIs.
 - [ ] `go.mod`, `go.work`, and `go.sum` select their exact syntaxes.
 - [ ] Directives and metadata highlight; grouped directives fold where applicable.
 - [ ] Stopping gopls does not remove syntax highlighting or fallback completions.

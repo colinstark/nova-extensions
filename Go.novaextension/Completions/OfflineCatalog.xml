@@ -1,0 +1,1303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<completions>
+    <provider name="go.qualified-package">
+        <syntax>go</syntax>
+        <query>
+            (selector_expression operand: (identifier) @package)
+            ((identifier) @package . (ERROR "."))
+            ((_ (identifier) @package) . (ERROR "."))
+            ((_ (_ (identifier) @package)) . (ERROR "."))
+        </query>
+        <exclude-selector>string, comment</exclude-selector>
+        <trigger>.</trigger>
+        <expression>(?&lt;=\.)(?:[a-zA-Z_][a-zA-Z0-9_]*)?</expression>
+        <set>go.package.${package}</set>
+        <set>go.package-symbols.${package}</set>
+    </provider>
+
+
+    <set name="go.package.fmt" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Append" description="Append/2" />
+        <completion string="Appendf" description="Appendf/3" />
+        <completion string="Appendln" description="Appendln/2" />
+        <completion string="Errorf" description="Errorf/2" />
+        <completion string="FormatString" description="FormatString/1" />
+        <completion string="Fprint" description="Fprint/2" />
+        <completion string="Fprintf" description="Fprintf/3" />
+        <completion string="Fprintln" description="Fprintln/2" />
+        <completion string="Fscan" description="Fscan/2" />
+        <completion string="Fscanf" description="Fscanf/3" />
+        <completion string="Fscanln" description="Fscanln/2" />
+        <completion string="Print" description="Print/1" />
+        <completion string="Printf" description="Printf/2" />
+        <completion string="Println" description="Println/1" />
+        <completion string="Scan" description="Scan/1" />
+        <completion string="Scanf" description="Scanf/2" />
+        <completion string="Scanln" description="Scanln/1" />
+        <completion string="Sprint" description="Sprint/1" />
+        <completion string="Sprintf" description="Sprintf/2" />
+        <completion string="Sprintln" description="Sprintln/1" />
+        <completion string="Sscan" description="Sscan/2" />
+        <completion string="Sscanf" description="Sscanf/3" />
+        <completion string="Sscanln" description="Sscanln/2" />
+    </set>
+
+    <set name="go.package.errors" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="As" description="As/2" />
+        <completion string="AsType" description="AsType/1" />
+        <completion string="Is" description="Is/2" />
+        <completion string="Join" description="Join/variadic" />
+        <completion string="New" description="New/1" />
+        <completion string="Unwrap" description="Unwrap/1" />
+    </set>
+
+    <set name="go.package.strings" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Clone" description="Clone/1" />
+        <completion string="Compare" description="Compare/2" />
+        <completion string="Contains" description="Contains/2" />
+        <completion string="ContainsAny" description="ContainsAny/2" />
+        <completion string="ContainsFunc" description="ContainsFunc/2" />
+        <completion string="ContainsRune" description="ContainsRune/2" />
+        <completion string="Count" description="Count/2" />
+        <completion string="Cut" description="Cut/2" />
+        <completion string="CutPrefix" description="CutPrefix/2" />
+        <completion string="CutSuffix" description="CutSuffix/2" />
+        <completion string="EqualFold" description="EqualFold/2" />
+        <completion string="Fields" description="Fields/1" />
+        <completion string="FieldsFunc" description="FieldsFunc/2" />
+        <completion string="HasPrefix" description="HasPrefix/2" />
+        <completion string="HasSuffix" description="HasSuffix/2" />
+        <completion string="Index" description="Index/2" />
+        <completion string="IndexAny" description="IndexAny/2" />
+        <completion string="IndexByte" description="IndexByte/2" />
+        <completion string="IndexFunc" description="IndexFunc/2" />
+        <completion string="IndexRune" description="IndexRune/2" />
+        <completion string="Join" description="Join/2" />
+        <completion string="LastIndex" description="LastIndex/2" />
+        <completion string="LastIndexAny" description="LastIndexAny/2" />
+        <completion string="LastIndexByte" description="LastIndexByte/2" />
+        <completion string="LastIndexFunc" description="LastIndexFunc/2" />
+        <completion string="Map" description="Map/2" />
+        <completion string="NewReader" description="NewReader/1" />
+        <completion string="NewReplacer" description="NewReplacer/variadic" />
+        <completion string="Repeat" description="Repeat/2" />
+        <completion string="Replace" description="Replace/4" />
+        <completion string="ReplaceAll" description="ReplaceAll/3" />
+        <completion string="Split" description="Split/2" />
+        <completion string="SplitAfter" description="SplitAfter/2" />
+        <completion string="SplitAfterN" description="SplitAfterN/3" />
+        <completion string="SplitN" description="SplitN/3" />
+        <completion string="Title" description="Title/1" />
+        <completion string="ToLower" description="ToLower/1" />
+        <completion string="ToLowerSpecial" description="ToLowerSpecial/2" />
+        <completion string="ToTitle" description="ToTitle/1" />
+        <completion string="ToTitleSpecial" description="ToTitleSpecial/2" />
+        <completion string="ToUpper" description="ToUpper/1" />
+        <completion string="ToUpperSpecial" description="ToUpperSpecial/2" />
+        <completion string="ToValidUTF8" description="ToValidUTF8/2" />
+        <completion string="Trim" description="Trim/2" />
+        <completion string="TrimFunc" description="TrimFunc/2" />
+        <completion string="TrimLeft" description="TrimLeft/2" />
+        <completion string="TrimLeftFunc" description="TrimLeftFunc/2" />
+        <completion string="TrimPrefix" description="TrimPrefix/2" />
+        <completion string="TrimRight" description="TrimRight/2" />
+        <completion string="TrimRightFunc" description="TrimRightFunc/2" />
+        <completion string="TrimSpace" description="TrimSpace/1" />
+        <completion string="TrimSuffix" description="TrimSuffix/2" />
+    </set>
+
+    <set name="go.package.bytes" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Clone" description="Clone/1" />
+        <completion string="Compare" description="Compare/2" />
+        <completion string="Contains" description="Contains/2" />
+        <completion string="ContainsAny" description="ContainsAny/2" />
+        <completion string="ContainsFunc" description="ContainsFunc/2" />
+        <completion string="ContainsRune" description="ContainsRune/2" />
+        <completion string="Count" description="Count/2" />
+        <completion string="Cut" description="Cut/2" />
+        <completion string="CutPrefix" description="CutPrefix/2" />
+        <completion string="CutSuffix" description="CutSuffix/2" />
+        <completion string="Equal" description="Equal/2" />
+        <completion string="EqualFold" description="EqualFold/2" />
+        <completion string="Fields" description="Fields/1" />
+        <completion string="FieldsFunc" description="FieldsFunc/2" />
+        <completion string="HasPrefix" description="HasPrefix/2" />
+        <completion string="HasSuffix" description="HasSuffix/2" />
+        <completion string="Index" description="Index/2" />
+        <completion string="IndexAny" description="IndexAny/2" />
+        <completion string="IndexByte" description="IndexByte/2" />
+        <completion string="IndexFunc" description="IndexFunc/2" />
+        <completion string="IndexRune" description="IndexRune/2" />
+        <completion string="Join" description="Join/2" />
+        <completion string="LastIndex" description="LastIndex/2" />
+        <completion string="LastIndexAny" description="LastIndexAny/2" />
+        <completion string="LastIndexByte" description="LastIndexByte/2" />
+        <completion string="LastIndexFunc" description="LastIndexFunc/2" />
+        <completion string="Map" description="Map/2" />
+        <completion string="NewBuffer" description="NewBuffer/1" />
+        <completion string="NewBufferString" description="NewBufferString/1" />
+        <completion string="NewReader" description="NewReader/1" />
+        <completion string="Repeat" description="Repeat/2" />
+        <completion string="Replace" description="Replace/4" />
+        <completion string="ReplaceAll" description="ReplaceAll/3" />
+        <completion string="Runes" description="Runes/1" />
+        <completion string="Split" description="Split/2" />
+        <completion string="SplitAfter" description="SplitAfter/2" />
+        <completion string="SplitAfterN" description="SplitAfterN/3" />
+        <completion string="SplitN" description="SplitN/3" />
+        <completion string="Title" description="Title/1" />
+        <completion string="ToLower" description="ToLower/1" />
+        <completion string="ToLowerSpecial" description="ToLowerSpecial/2" />
+        <completion string="ToTitle" description="ToTitle/1" />
+        <completion string="ToTitleSpecial" description="ToTitleSpecial/2" />
+        <completion string="ToUpper" description="ToUpper/1" />
+        <completion string="ToUpperSpecial" description="ToUpperSpecial/2" />
+        <completion string="ToValidUTF8" description="ToValidUTF8/2" />
+        <completion string="Trim" description="Trim/2" />
+        <completion string="TrimFunc" description="TrimFunc/2" />
+        <completion string="TrimLeft" description="TrimLeft/2" />
+        <completion string="TrimLeftFunc" description="TrimLeftFunc/2" />
+        <completion string="TrimPrefix" description="TrimPrefix/2" />
+        <completion string="TrimRight" description="TrimRight/2" />
+        <completion string="TrimRightFunc" description="TrimRightFunc/2" />
+        <completion string="TrimSpace" description="TrimSpace/1" />
+        <completion string="TrimSuffix" description="TrimSuffix/2" />
+    </set>
+
+    <set name="go.package.strconv" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="AppendBool" description="AppendBool/2" />
+        <completion string="AppendFloat" description="AppendFloat/5" />
+        <completion string="AppendInt" description="AppendInt/3" />
+        <completion string="AppendQuote" description="AppendQuote/2" />
+        <completion string="AppendQuoteRune" description="AppendQuoteRune/2" />
+        <completion string="AppendQuoteRuneToASCII" description="AppendQuoteRuneToASCII/2" />
+        <completion string="AppendQuoteRuneToGraphic" description="AppendQuoteRuneToGraphic/2" />
+        <completion string="AppendQuoteToASCII" description="AppendQuoteToASCII/2" />
+        <completion string="AppendQuoteToGraphic" description="AppendQuoteToGraphic/2" />
+        <completion string="AppendUint" description="AppendUint/3" />
+        <completion string="Atoi" description="Atoi/1" />
+        <completion string="CanBackquote" description="CanBackquote/1" />
+        <completion string="FormatBool" description="FormatBool/1" />
+        <completion string="FormatComplex" description="FormatComplex/4" />
+        <completion string="FormatFloat" description="FormatFloat/4" />
+        <completion string="FormatInt" description="FormatInt/2" />
+        <completion string="FormatUint" description="FormatUint/2" />
+        <completion string="IsGraphic" description="IsGraphic/1" />
+        <completion string="IsPrint" description="IsPrint/1" />
+        <completion string="Itoa" description="Itoa/1" />
+        <completion string="ParseBool" description="ParseBool/1" />
+        <completion string="ParseComplex" description="ParseComplex/2" />
+        <completion string="ParseFloat" description="ParseFloat/2" />
+        <completion string="ParseInt" description="ParseInt/4" />
+        <completion string="ParseUint" description="ParseUint/4" />
+        <completion string="Quote" description="Quote/1" />
+        <completion string="QuoteRune" description="QuoteRune/1" />
+        <completion string="QuoteRuneToASCII" description="QuoteRuneToASCII/1" />
+        <completion string="QuoteRuneToGraphic" description="QuoteRuneToGraphic/1" />
+        <completion string="QuoteToASCII" description="QuoteToASCII/1" />
+        <completion string="QuoteToGraphic" description="QuoteToGraphic/1" />
+        <completion string="QuotedPrefix" description="QuotedPrefix/1" />
+        <completion string="Unquote" description="Unquote/1" />
+        <completion string="UnquoteChar" description="UnquoteChar/2" />
+    </set>
+
+    <set name="go.package.unicode" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="In" description="In/variadic" />
+        <completion string="Is" description="Is/2" />
+        <completion string="IsControl" description="IsControl/1" />
+        <completion string="IsDigit" description="IsDigit/1" />
+        <completion string="IsGraphic" description="IsGraphic/1" />
+        <completion string="IsLetter" description="IsLetter/1" />
+        <completion string="IsLower" description="IsLower/1" />
+        <completion string="IsMark" description="IsMark/1" />
+        <completion string="IsNumber" description="IsNumber/1" />
+        <completion string="IsOneOf" description="IsOneOf/2" />
+        <completion string="IsPrint" description="IsPrint/1" />
+        <completion string="IsPunct" description="IsPunct/1" />
+        <completion string="IsSpace" description="IsSpace/1" />
+        <completion string="IsSymbol" description="IsSymbol/1" />
+        <completion string="IsTitle" description="IsTitle/1" />
+        <completion string="IsUpper" description="IsUpper/1" />
+        <completion string="SimpleFold" description="SimpleFold/1" />
+        <completion string="To" description="To/2" />
+        <completion string="ToLower" description="ToLower/1" />
+        <completion string="ToTitle" description="ToTitle/1" />
+        <completion string="ToUpper" description="ToUpper/1" />
+    </set>
+
+    <set name="go.package.utf8" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="AppendRune" description="AppendRune/2" />
+        <completion string="DecodeLastRune" description="DecodeLastRune/1" />
+        <completion string="DecodeLastRuneInString" description="DecodeLastRuneInString/1" />
+        <completion string="DecodeRune" description="DecodeRune/1" />
+        <completion string="DecodeRuneInString" description="DecodeRuneInString/1" />
+        <completion string="EncodeRune" description="EncodeRune/1" />
+        <completion string="FullRune" description="FullRune/1" />
+        <completion string="FullRuneInString" description="FullRuneInString/1" />
+        <completion string="RuneCount" description="RuneCount/1" />
+        <completion string="RuneCountInString" description="RuneCountInString/1" />
+        <completion string="RuneLen" description="RuneLen/1" />
+        <completion string="RuneStart" description="RuneStart/1" />
+        <completion string="Valid" description="Valid/1" />
+        <completion string="ValidRune" description="ValidRune/1" />
+        <completion string="ValidString" description="ValidString/1" />
+    </set>
+
+    <set name="go.package.math" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Abs" description="Abs/1" />
+        <completion string="Acos" description="Acos/1" />
+        <completion string="Acosh" description="Acosh/1" />
+        <completion string="Asin" description="Asin/1" />
+        <completion string="Asinh" description="Asinh/1" />
+        <completion string="Atan" description="Atan/1" />
+        <completion string="Atan2" description="Atan2/2" />
+        <completion string="Atanh" description="Atanh/1" />
+        <completion string="Cbrt" description="Cbrt/1" />
+        <completion string="Ceil" description="Ceil/1" />
+        <completion string="Copysign" description="Copysign/2" />
+        <completion string="Cos" description="Cos/1" />
+        <completion string="Cosh" description="Cosh/1" />
+        <completion string="Dim" description="Dim/2" />
+        <completion string="Erf" description="Erf/1" />
+        <completion string="Erfc" description="Erfc/1" />
+        <completion string="Exp" description="Exp/1" />
+        <completion string="Exp2" description="Exp2/1" />
+        <completion string="Expm1" description="Expm1/1" />
+        <completion string="Floor" description="Floor/1" />
+        <completion string="Frexp" description="Frexp/1" />
+        <completion string="Gamma" description="Gamma/1" />
+        <completion string="Hypot" description="Hypot/2" />
+        <completion string="Ilogb" description="Ilogb/1" />
+        <completion string="Inf" description="Inf/1" />
+        <completion string="IsInf" description="IsInf/2" />
+        <completion string="IsNaN" description="IsNaN/1" />
+        <completion string="J0" description="J0/1" />
+        <completion string="J1" description="J1/1" />
+        <completion string="Jn" description="Jn/2" />
+        <completion string="Ldexp" description="Ldexp/2" />
+        <completion string="Lgamma" description="Lgamma/1" />
+        <completion string="Log" description="Log/1" />
+        <completion string="Log10" description="Log10/1" />
+        <completion string="Log1p" description="Log1p/1" />
+        <completion string="Log2" description="Log2/1" />
+        <completion string="Logb" description="Logb/1" />
+        <completion string="Max" description="Max/2" />
+        <completion string="Min" description="Min/2" />
+        <completion string="Mod" description="Mod/2" />
+        <completion string="Modf" description="Modf/1" />
+        <completion string="NaN" description="NaN/0" />
+        <completion string="Nextafter" description="Nextafter/2" />
+        <completion string="Pow" description="Pow/2" />
+        <completion string="Pow10" description="Pow10/1" />
+        <completion string="Remainder" description="Remainder/2" />
+        <completion string="Round" description="Round/1" />
+        <completion string="RoundToEven" description="RoundToEven/1" />
+        <completion string="Signbit" description="Signbit/1" />
+        <completion string="Sin" description="Sin/1" />
+        <completion string="Sincos" description="Sincos/1" />
+        <completion string="Sinh" description="Sinh/1" />
+        <completion string="Sqrt" description="Sqrt/1" />
+        <completion string="Tan" description="Tan/1" />
+        <completion string="Tanh" description="Tanh/1" />
+        <completion string="Trunc" description="Trunc/1" />
+        <completion string="Y0" description="Y0/1" />
+        <completion string="Y1" description="Y1/1" />
+        <completion string="Yn" description="Yn/2" />
+    </set>
+
+    <set name="go.package.rand" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="ExpFloat64" description="ExpFloat64/0" />
+        <completion string="Float32" description="Float32/0" />
+        <completion string="Float64" description="Float64/0" />
+        <completion string="Int" description="Int/0" />
+        <completion string="Int31" description="Int31/0" />
+        <completion string="Int31n" description="Int31n/1" />
+        <completion string="Int63" description="Int63/0" />
+        <completion string="Int63n" description="Int63n/1" />
+        <completion string="Intn" description="Intn/1" />
+        <completion string="New" description="New/1" />
+        <completion string="NewSource" description="NewSource/1" />
+        <completion string="NewZipf" description="NewZipf/4" />
+        <completion string="NormFloat64" description="NormFloat64/0" />
+        <completion string="Perm" description="Perm/1" />
+        <completion string="Read" description="Read/1" />
+        <completion string="Seed" description="Seed/1" />
+        <completion string="Shuffle" description="Shuffle/2" />
+        <completion string="Uint32" description="Uint32/0" />
+        <completion string="Uint64" description="Uint64/0" />
+    </set>
+
+    <set name="go.package.sort" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Find" description="Find/1" />
+        <completion string="Float64s" description="Float64s/1" />
+        <completion string="Float64sAreSorted" description="Float64sAreSorted/1" />
+        <completion string="Ints" description="Ints/1" />
+        <completion string="IntsAreSorted" description="IntsAreSorted/1" />
+        <completion string="IsSorted" description="IsSorted/1" />
+        <completion string="Search" description="Search/2" />
+        <completion string="SearchFloat64s" description="SearchFloat64s/2" />
+        <completion string="SearchInts" description="SearchInts/2" />
+        <completion string="SearchStrings" description="SearchStrings/2" />
+        <completion string="Slice" description="Slice/2" />
+        <completion string="SliceIsSorted" description="SliceIsSorted/2" />
+        <completion string="SliceStable" description="SliceStable/2" />
+        <completion string="Sort" description="Sort/1" />
+        <completion string="Stable" description="Stable/1" />
+        <completion string="Strings" description="Strings/1" />
+        <completion string="StringsAreSorted" description="StringsAreSorted/1" />
+    </set>
+
+    <set name="go.package.slices" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="All" description="All/1" />
+        <completion string="AppendSeq" description="AppendSeq/2" />
+        <completion string="Backward" description="Backward/1" />
+        <completion string="BinarySearch" description="BinarySearch/2" />
+        <completion string="BinarySearchFunc" description="BinarySearchFunc/3" />
+        <completion string="Chunk" description="Chunk/2" />
+        <completion string="Clip" description="Clip/1" />
+        <completion string="Clone" description="Clone/1" />
+        <completion string="Collect" description="Collect/1" />
+        <completion string="Compact" description="Compact/1" />
+        <completion string="CompactFunc" description="CompactFunc/2" />
+        <completion string="Compare" description="Compare/2" />
+        <completion string="CompareFunc" description="CompareFunc/3" />
+        <completion string="Concat" description="Concat/variadic" />
+        <completion string="Contains" description="Contains/2" />
+        <completion string="ContainsFunc" description="ContainsFunc/2" />
+        <completion string="Delete" description="Delete/3" />
+        <completion string="DeleteFunc" description="DeleteFunc/2" />
+        <completion string="Equal" description="Equal/2" />
+        <completion string="EqualFunc" description="EqualFunc/3" />
+        <completion string="Grow" description="Grow/2" />
+        <completion string="Index" description="Index/2" />
+        <completion string="IndexFunc" description="IndexFunc/2" />
+        <completion string="Insert" description="Insert/3" />
+        <completion string="IsSorted" description="IsSorted/1" />
+        <completion string="IsSortedFunc" description="IsSortedFunc/2" />
+        <completion string="Max" description="Max/1" />
+        <completion string="MaxFunc" description="MaxFunc/2" />
+        <completion string="Min" description="Min/1" />
+        <completion string="MinFunc" description="MinFunc/2" />
+        <completion string="Repeat" description="Repeat/2" />
+        <completion string="Replace" description="Replace/4" />
+        <completion string="Reverse" description="Reverse/1" />
+        <completion string="Sort" description="Sort/1" />
+        <completion string="SortFunc" description="SortFunc/2" />
+        <completion string="SortStableFunc" description="SortStableFunc/2" />
+        <completion string="Sorted" description="Sorted/1" />
+        <completion string="SortedFunc" description="SortedFunc/2" />
+        <completion string="Values" description="Values/1" />
+    </set>
+
+    <set name="go.package.maps" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="All" description="All/1" />
+        <completion string="Clone" description="Clone/1" />
+        <completion string="Collect" description="Collect/1" />
+        <completion string="Copy" description="Copy/2" />
+        <completion string="DeleteFunc" description="DeleteFunc/2" />
+        <completion string="Equal" description="Equal/2" />
+        <completion string="EqualFunc" description="EqualFunc/3" />
+        <completion string="Insert" description="Insert/2" />
+        <completion string="Keys" description="Keys/1" />
+        <completion string="Values" description="Values/1" />
+    </set>
+
+    <set name="go.package.cmp" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Compare" description="Compare/2" />
+        <completion string="Less" description="Less/2" />
+        <completion string="Or" description="Or/variadic" />
+    </set>
+
+    <set name="go.package.context" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="AfterFunc" description="AfterFunc/2" />
+        <completion string="Background" description="Background/0" />
+        <completion string="Cause" description="Cause/1" />
+        <completion string="TODO" description="TODO/0" />
+        <completion string="WithCancel" description="WithCancel/1" />
+        <completion string="WithCancelCause" description="WithCancelCause/1" />
+        <completion string="WithDeadline" description="WithDeadline/2" />
+        <completion string="WithDeadlineCause" description="WithDeadlineCause/2" />
+        <completion string="WithTimeout" description="WithTimeout/2" />
+        <completion string="WithTimeoutCause" description="WithTimeoutCause/2" />
+        <completion string="WithValue" description="WithValue/3" />
+        <completion string="WithoutCancel" description="WithoutCancel/1" />
+    </set>
+
+    <set name="go.package.time" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="After" description="After/1" />
+        <completion string="AfterFunc" description="AfterFunc/2" />
+        <completion string="Date" description="Date/8" />
+        <completion string="FixedZone" description="FixedZone/2" />
+        <completion string="LoadLocation" description="LoadLocation/1" />
+        <completion string="NewTicker" description="NewTicker/1" />
+        <completion string="NewTimer" description="NewTimer/1" />
+        <completion string="Now" description="Now/0" />
+        <completion string="Parse" description="Parse/2" />
+        <completion string="ParseDuration" description="ParseDuration/1" />
+        <completion string="ParseInLocation" description="ParseInLocation/3" />
+        <completion string="Since" description="Since/1" />
+        <completion string="Sleep" description="Sleep/1" />
+        <completion string="Tick" description="Tick/1" />
+        <completion string="Until" description="Until/1" />
+        <completion string="Unix" description="Unix/2" />
+        <completion string="UnixMicro" description="UnixMicro/1" />
+        <completion string="UnixMilli" description="UnixMilli/1" />
+    </set>
+
+    <set name="go.package.os" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Chdir" description="Chdir/1" />
+        <completion string="Chmod" description="Chmod/2" />
+        <completion string="Chown" description="Chown/3" />
+        <completion string="Chtimes" description="Chtimes/3" />
+        <completion string="Clearenv" description="Clearenv/0" />
+        <completion string="Create" description="Create/1" />
+        <completion string="CreateTemp" description="CreateTemp/2" />
+        <completion string="DirFS" description="DirFS/1" />
+        <completion string="Environ" description="Environ/0" />
+        <completion string="Executable" description="Executable/0" />
+        <completion string="Exit" description="Exit/1" />
+        <completion string="Expand" description="Expand/2" />
+        <completion string="ExpandEnv" description="ExpandEnv/1" />
+        <completion string="FindProcess" description="FindProcess/1" />
+        <completion string="Getegid" description="Getegid/0" />
+        <completion string="Getenv" description="Getenv/1" />
+        <completion string="Geteuid" description="Geteuid/0" />
+        <completion string="Getgid" description="Getgid/0" />
+        <completion string="Getgroups" description="Getgroups/0" />
+        <completion string="Getpagesize" description="Getpagesize/0" />
+        <completion string="Getpid" description="Getpid/0" />
+        <completion string="Getppid" description="Getppid/0" />
+        <completion string="Getuid" description="Getuid/0" />
+        <completion string="Getwd" description="Getwd/0" />
+        <completion string="Hostname" description="Hostname/0" />
+        <completion string="IsExist" description="IsExist/1" />
+        <completion string="IsNotExist" description="IsNotExist/1" />
+        <completion string="IsPathSeparator" description="IsPathSeparator/1" />
+        <completion string="IsPermission" description="IsPermission/1" />
+        <completion string="Lchown" description="Lchown/3" />
+        <completion string="Link" description="Link/2" />
+        <completion string="LookupEnv" description="LookupEnv/1" />
+        <completion string="Lstat" description="Lstat/1" />
+        <completion string="Mkdir" description="Mkdir/2" />
+        <completion string="MkdirAll" description="MkdirAll/2" />
+        <completion string="MkdirTemp" description="MkdirTemp/2" />
+        <completion string="NewFile" description="NewFile/3" />
+        <completion string="Open" description="Open/1" />
+        <completion string="OpenFile" description="OpenFile/3" />
+        <completion string="Pipe" description="Pipe/0" />
+        <completion string="ReadDir" description="ReadDir/1" />
+        <completion string="ReadFile" description="ReadFile/1" />
+        <completion string="Readlink" description="Readlink/1" />
+        <completion string="Remove" description="Remove/1" />
+        <completion string="RemoveAll" description="RemoveAll/1" />
+        <completion string="Rename" description="Rename/2" />
+        <completion string="SameFile" description="SameFile/2" />
+        <completion string="Setenv" description="Setenv/2" />
+        <completion string="Stat" description="Stat/1" />
+        <completion string="Symlink" description="Symlink/2" />
+        <completion string="TempDir" description="TempDir/0" />
+        <completion string="Truncate" description="Truncate/2" />
+        <completion string="Unsetenv" description="Unsetenv/1" />
+        <completion string="UserCacheDir" description="UserCacheDir/0" />
+        <completion string="UserConfigDir" description="UserConfigDir/0" />
+        <completion string="UserHomeDir" description="UserHomeDir/0" />
+        <completion string="WriteFile" description="WriteFile/3" />
+    </set>
+
+    <set name="go.package.io" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Copy" description="Copy/2" />
+        <completion string="CopyBuffer" description="CopyBuffer/3" />
+        <completion string="CopyN" description="CopyN/3" />
+        <completion string="LimitReader" description="LimitReader/2" />
+        <completion string="MultiReader" description="MultiReader/variadic" />
+        <completion string="MultiWriter" description="MultiWriter/variadic" />
+        <completion string="NopCloser" description="NopCloser/1" />
+        <completion string="Pipe" description="Pipe/0" />
+        <completion string="ReadAll" description="ReadAll/1" />
+        <completion string="ReadAtLeast" description="ReadAtLeast/3" />
+        <completion string="ReadFull" description="ReadFull/2" />
+        <completion string="NewSectionReader" description="NewSectionReader/3" />
+        <completion string="TeeReader" description="TeeReader/2" />
+        <completion string="WriteString" description="WriteString/2" />
+    </set>
+
+    <set name="go.package.bufio" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="NewReadWriter" description="NewReadWriter/2" />
+        <completion string="NewReader" description="NewReader/1" />
+        <completion string="NewReaderSize" description="NewReaderSize/2" />
+        <completion string="NewScanner" description="NewScanner/1" />
+        <completion string="NewWriter" description="NewWriter/1" />
+        <completion string="NewWriterSize" description="NewWriterSize/2" />
+        <completion string="ScanBytes" description="ScanBytes/1" />
+        <completion string="ScanLines" description="ScanLines/1" />
+        <completion string="ScanRunes" description="ScanRunes/1" />
+        <completion string="ScanWords" description="ScanWords/1" />
+    </set>
+
+    <set name="go.package.filepath" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Abs" description="Abs/1" />
+        <completion string="Base" description="Base/1" />
+        <completion string="Clean" description="Clean/1" />
+        <completion string="Dir" description="Dir/1" />
+        <completion string="EvalSymlinks" description="EvalSymlinks/1" />
+        <completion string="Ext" description="Ext/1" />
+        <completion string="FromSlash" description="FromSlash/1" />
+        <completion string="Glob" description="Glob/1" />
+        <completion string="HasPrefix" description="HasPrefix/2" />
+        <completion string="IsAbs" description="IsAbs/1" />
+        <completion string="IsLocal" description="IsLocal/1" />
+        <completion string="Join" description="Join/variadic" />
+        <completion string="Localize" description="Localize/1" />
+        <completion string="Match" description="Match/2" />
+        <completion string="Rel" description="Rel/2" />
+        <completion string="Split" description="Split/1" />
+        <completion string="SplitList" description="SplitList/1" />
+        <completion string="ToSlash" description="ToSlash/1" />
+        <completion string="VolumeName" description="VolumeName/1" />
+        <completion string="Walk" description="Walk/2" />
+        <completion string="WalkDir" description="WalkDir/2" />
+    </set>
+
+    <set name="go.package.path" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Base" description="Base/1" />
+        <completion string="Clean" description="Clean/1" />
+        <completion string="Dir" description="Dir/1" />
+        <completion string="Ext" description="Ext/1" />
+        <completion string="IsAbs" description="IsAbs/1" />
+        <completion string="Join" description="Join/variadic" />
+        <completion string="Match" description="Match/2" />
+        <completion string="Split" description="Split/1" />
+    </set>
+
+    <set name="go.package.json" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Compact" description="Compact/2" />
+        <completion string="HTMLEscape" description="HTMLEscape/2" />
+        <completion string="Indent" description="Indent/4" />
+        <completion string="Marshal" description="Marshal/1" />
+        <completion string="MarshalIndent" description="MarshalIndent/3" />
+        <completion string="NewDecoder" description="NewDecoder/1" />
+        <completion string="NewEncoder" description="NewEncoder/1" />
+        <completion string="Unmarshal" description="Unmarshal/2" />
+        <completion string="Valid" description="Valid/1" />
+    </set>
+
+    <set name="go.package.base64" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="NewDecoder" description="NewDecoder/2" />
+        <completion string="NewEncoder" description="NewEncoder/2" />
+    </set>
+
+    <set name="go.package.hex" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Decode" description="Decode/2" />
+        <completion string="DecodeString" description="DecodeString/1" />
+        <completion string="DecodedLen" description="DecodedLen/1" />
+        <completion string="Dump" description="Dump/1" />
+        <completion string="Dumper" description="Dumper/1" />
+        <completion string="Encode" description="Encode/2" />
+        <completion string="EncodeToString" description="EncodeToString/1" />
+        <completion string="EncodedLen" description="EncodedLen/1" />
+    </set>
+
+    <set name="go.package.binary" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Append" description="Append/3" />
+        <completion string="Decode" description="Decode/3" />
+        <completion string="Encode" description="Encode/3" />
+        <completion string="Read" description="Read/3" />
+        <completion string="Size" description="Size/1" />
+        <completion string="Varint" description="Varint/1" />
+        <completion string="Write" description="Write/3" />
+    </set>
+
+    <set name="go.package.http" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="AllowQuerySemicolons" description="AllowQuerySemicolons/1" />
+        <completion string="CanonicalHeaderKey" description="CanonicalHeaderKey/1" />
+        <completion string="DetectContentType" description="DetectContentType/1" />
+        <completion string="Error" description="Error/3" />
+        <completion string="FileServer" description="FileServer/1" />
+        <completion string="FileServerFS" description="FileServerFS/1" />
+        <completion string="Get" description="Get/1" />
+        <completion string="Handle" description="Handle/2" />
+        <completion string="HandleFunc" description="HandleFunc/2" />
+        <completion string="Head" description="Head/1" />
+        <completion string="ListenAndServe" description="ListenAndServe/2" />
+        <completion string="ListenAndServeTLS" description="ListenAndServeTLS/4" />
+        <completion string="MaxBytesHandler" description="MaxBytesHandler/2" />
+        <completion string="MaxBytesReader" description="MaxBytesReader/3" />
+        <completion string="NewFileTransport" description="NewFileTransport/1" />
+        <completion string="NewRequest" description="NewRequest/3" />
+        <completion string="NewRequestWithContext" description="NewRequestWithContext/4" />
+        <completion string="NotFound" description="NotFound/2" />
+        <completion string="NotFoundHandler" description="NotFoundHandler/0" />
+        <completion string="ParseCookie" description="ParseCookie/1" />
+        <completion string="ParseHTTPVersion" description="ParseHTTPVersion/1" />
+        <completion string="ParseSetCookie" description="ParseSetCookie/1" />
+        <completion string="Post" description="Post/3" />
+        <completion string="PostForm" description="PostForm/3" />
+        <completion string="ProxyFromEnvironment" description="ProxyFromEnvironment/1" />
+        <completion string="ProxyURL" description="ProxyURL/1" />
+        <completion string="Redirect" description="Redirect/4" />
+        <completion string="RedirectHandler" description="RedirectHandler/2" />
+        <completion string="Serve" description="Serve/2" />
+        <completion string="ServeContent" description="ServeContent/6" />
+        <completion string="ServeFile" description="ServeFile/3" />
+        <completion string="ServeFileFS" description="ServeFileFS/4" />
+        <completion string="ServeTLS" description="ServeTLS/4" />
+        <completion string="SetCookie" description="SetCookie/2" />
+        <completion string="StatusText" description="StatusText/1" />
+        <completion string="StripPrefix" description="StripPrefix/2" />
+        <completion string="TimeoutHandler" description="TimeoutHandler/3" />
+    </set>
+
+    <set name="go.package.url" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="JoinPath" description="JoinPath/2" />
+        <completion string="PathEscape" description="PathEscape/1" />
+        <completion string="PathUnescape" description="PathUnescape/1" />
+        <completion string="QueryEscape" description="QueryEscape/1" />
+        <completion string="QueryUnescape" description="QueryUnescape/1" />
+        <completion string="Parse" description="Parse/1" />
+        <completion string="ParseQuery" description="ParseQuery/1" />
+        <completion string="ParseRequestURI" description="ParseRequestURI/1" />
+        <completion string="User" description="User/1" />
+        <completion string="UserPassword" description="UserPassword/2" />
+    </set>
+
+    <set name="go.package.net" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Dial" description="Dial/3" />
+        <completion string="DialIP" description="DialIP/3" />
+        <completion string="DialTCP" description="DialTCP/3" />
+        <completion string="DialTimeout" description="DialTimeout/4" />
+        <completion string="FileConn" description="FileConn/1" />
+        <completion string="FileListener" description="FileListener/1" />
+        <completion string="FilePacketConn" description="FilePacketConn/1" />
+        <completion string="InterfaceAddrs" description="InterfaceAddrs/0" />
+        <completion string="InterfaceByIndex" description="InterfaceByIndex/1" />
+        <completion string="InterfaceByName" description="InterfaceByName/1" />
+        <completion string="Interfaces" description="Interfaces/0" />
+        <completion string="JoinHostPort" description="JoinHostPort/2" />
+        <completion string="Listen" description="Listen/2" />
+        <completion string="ListenIP" description="ListenIP/2" />
+        <completion string="ListenMulticastUDP" description="ListenMulticastUDP/3" />
+        <completion string="ListenPacket" description="ListenPacket/2" />
+        <completion string="ListenTCP" description="ListenTCP/2" />
+        <completion string="ListenUDP" description="ListenUDP/2" />
+        <completion string="LookupAddr" description="LookupAddr/1" />
+        <completion string="LookupCNAME" description="LookupCNAME/1" />
+        <completion string="LookupHost" description="LookupHost/1" />
+        <completion string="LookupIP" description="LookupIP/1" />
+        <completion string="LookupMX" description="LookupMX/1" />
+        <completion string="LookupNS" description="LookupNS/1" />
+        <completion string="LookupPort" description="LookupPort/2" />
+        <completion string="LookupSRV" description="LookupSRV/2" />
+        <completion string="LookupTXT" description="LookupTXT/1" />
+        <completion string="ParseCIDR" description="ParseCIDR/1" />
+        <completion string="ParseIP" description="ParseIP/1" />
+        <completion string="ParseMAC" description="ParseMAC/1" />
+        <completion string="Pipe" description="Pipe/0" />
+        <completion string="ResolveIPAddr" description="ResolveIPAddr/2" />
+        <completion string="ResolveTCPAddr" description="ResolveTCPAddr/2" />
+        <completion string="ResolveUDPAddr" description="ResolveUDPAddr/2" />
+        <completion string="SplitHostPort" description="SplitHostPort/1" />
+    </set>
+
+    <set name="go.package.regexp" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Compile" description="Compile/1" />
+        <completion string="CompilePOSIX" description="CompilePOSIX/1" />
+        <completion string="Match" description="Match/2" />
+        <completion string="MatchReader" description="MatchReader/2" />
+        <completion string="MatchString" description="MatchString/2" />
+        <completion string="MustCompile" description="MustCompile/1" />
+        <completion string="MustCompilePOSIX" description="MustCompilePOSIX/1" />
+        <completion string="QuoteMeta" description="QuoteMeta/1" />
+    </set>
+
+    <set name="go.package.sync" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="NewCond" description="NewCond/1" />
+        <completion string="OnceFunc" description="OnceFunc/1" />
+        <completion string="OnceValue" description="OnceValue/1" />
+        <completion string="OnceValues" description="OnceValues/1" />
+    </set>
+
+    <set name="go.package.atomic" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="AddInt32" description="AddInt32/2" />
+        <completion string="AddInt64" description="AddInt64/2" />
+        <completion string="AddUint32" description="AddUint32/2" />
+        <completion string="AddUint64" description="AddUint64/2" />
+        <completion string="AddUintptr" description="AddUintptr/2" />
+        <completion string="AndInt32" description="AndInt32/2" />
+        <completion string="AndInt64" description="AndInt64/2" />
+        <completion string="AndUint32" description="AndUint32/2" />
+        <completion string="AndUint64" description="AndUint64/2" />
+        <completion string="AndUintptr" description="AndUintptr/2" />
+        <completion string="CompareAndSwapInt32" description="CompareAndSwapInt32/3" />
+        <completion string="CompareAndSwapInt64" description="CompareAndSwapInt64/3" />
+        <completion string="CompareAndSwapPointer" description="CompareAndSwapPointer/3" />
+        <completion string="CompareAndSwapUint32" description="CompareAndSwapUint32/3" />
+        <completion string="CompareAndSwapUint64" description="CompareAndSwapUint64/3" />
+        <completion string="CompareAndSwapUintptr" description="CompareAndSwapUintptr/3" />
+        <completion string="LoadInt32" description="LoadInt32/1" />
+        <completion string="LoadInt64" description="LoadInt64/1" />
+        <completion string="LoadPointer" description="LoadPointer/1" />
+        <completion string="LoadUint32" description="LoadUint32/1" />
+        <completion string="LoadUint64" description="LoadUint64/1" />
+        <completion string="LoadUintptr" description="LoadUintptr/1" />
+        <completion string="OrInt32" description="OrInt32/2" />
+        <completion string="OrInt64" description="OrInt64/2" />
+        <completion string="OrUint32" description="OrUint32/2" />
+        <completion string="OrUint64" description="OrUint64/2" />
+        <completion string="OrUintptr" description="OrUintptr/2" />
+        <completion string="StoreInt32" description="StoreInt32/2" />
+        <completion string="StoreInt64" description="StoreInt64/2" />
+        <completion string="StorePointer" description="StorePointer/2" />
+        <completion string="StoreUint32" description="StoreUint32/2" />
+        <completion string="StoreUint64" description="StoreUint64/2" />
+        <completion string="StoreUintptr" description="StoreUintptr/2" />
+        <completion string="SwapInt32" description="SwapInt32/2" />
+        <completion string="SwapInt64" description="SwapInt64/2" />
+        <completion string="SwapPointer" description="SwapPointer/2" />
+        <completion string="SwapUint32" description="SwapUint32/2" />
+        <completion string="SwapUint64" description="SwapUint64/2" />
+        <completion string="SwapUintptr" description="SwapUintptr/2" />
+    </set>
+
+    <set name="go.package.log" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Fatal" description="Fatal/1" />
+        <completion string="Fatalf" description="Fatalf/2" />
+        <completion string="Fatalln" description="Fatalln/1" />
+        <completion string="Flags" description="Flags/0" />
+        <completion string="New" description="New/3" />
+        <completion string="Output" description="Output/2" />
+        <completion string="Panic" description="Panic/1" />
+        <completion string="Panicf" description="Panicf/2" />
+        <completion string="Panicln" description="Panicln/1" />
+        <completion string="Prefix" description="Prefix/0" />
+        <completion string="Print" description="Print/1" />
+        <completion string="Printf" description="Printf/2" />
+        <completion string="Println" description="Println/1" />
+        <completion string="SetFlags" description="SetFlags/1" />
+        <completion string="SetOutput" description="SetOutput/1" />
+        <completion string="SetPrefix" description="SetPrefix/1" />
+        <completion string="Writer" description="Writer/0" />
+    </set>
+
+    <set name="go.package.slog" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Any" description="Any/2" />
+        <completion string="Bool" description="Bool/2" />
+        <completion string="Debug" description="Debug/2" />
+        <completion string="DebugContext" description="DebugContext/3" />
+        <completion string="Default" description="Default/0" />
+        <completion string="Duration" description="Duration/2" />
+        <completion string="Error" description="Error/2" />
+        <completion string="ErrorContext" description="ErrorContext/3" />
+        <completion string="Float64" description="Float64/2" />
+        <completion string="Group" description="Group/2" />
+        <completion string="GroupAttrs" description="GroupAttrs/2" />
+        <completion string="Info" description="Info/2" />
+        <completion string="InfoContext" description="InfoContext/3" />
+        <completion string="Int" description="Int/2" />
+        <completion string="Int64" description="Int64/2" />
+        <completion string="Log" description="Log/3" />
+        <completion string="LogAttrs" description="LogAttrs/3" />
+        <completion string="New" description="New/1" />
+        <completion string="NewJSONHandler" description="NewJSONHandler/2" />
+        <completion string="NewLogLogger" description="NewLogLogger/2" />
+        <completion string="NewRecord" description="NewRecord/4" />
+        <completion string="NewTextHandler" description="NewTextHandler/2" />
+        <completion string="SetDefault" description="SetDefault/1" />
+        <completion string="String" description="String/2" />
+        <completion string="Time" description="Time/2" />
+        <completion string="Uint64" description="Uint64/2" />
+        <completion string="Warn" description="Warn/2" />
+        <completion string="WarnContext" description="WarnContext/3" />
+        <completion string="With" description="With/variadic" />
+    </set>
+
+    <set name="go.package.flag" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Arg" description="Arg/1" />
+        <completion string="Args" description="Args/0" />
+        <completion string="Bool" description="Bool/3" />
+        <completion string="BoolFunc" description="BoolFunc/3" />
+        <completion string="BoolVar" description="BoolVar/4" />
+        <completion string="Duration" description="Duration/3" />
+        <completion string="DurationVar" description="DurationVar/4" />
+        <completion string="Float64" description="Float64/3" />
+        <completion string="Float64Var" description="Float64Var/4" />
+        <completion string="Func" description="Func/3" />
+        <completion string="Int" description="Int/3" />
+        <completion string="Int64" description="Int64/3" />
+        <completion string="Int64Var" description="Int64Var/4" />
+        <completion string="IntVar" description="IntVar/4" />
+        <completion string="NArg" description="NArg/0" />
+        <completion string="NFlag" description="NFlag/0" />
+        <completion string="NewFlagSet" description="NewFlagSet/2" />
+        <completion string="Parse" description="Parse/0" />
+        <completion string="Parsed" description="Parsed/0" />
+        <completion string="PrintDefaults" description="PrintDefaults/0" />
+        <completion string="Set" description="Set/2" />
+        <completion string="String" description="String/3" />
+        <completion string="StringVar" description="StringVar/4" />
+        <completion string="TextVar" description="TextVar/4" />
+        <completion string="Uint" description="Uint/3" />
+        <completion string="Uint64" description="Uint64/3" />
+        <completion string="Uint64Var" description="Uint64Var/4" />
+        <completion string="UintVar" description="UintVar/4" />
+        <completion string="UnquoteUsage" description="UnquoteUsage/1" />
+        <completion string="Var" description="Var/3" />
+        <completion string="Visit" description="Visit/1" />
+        <completion string="VisitAll" description="VisitAll/1" />
+    </set>
+
+    <set name="go.package.testing" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="AllocsPerRun" description="AllocsPerRun/2" />
+        <completion string="CoverMode" description="CoverMode/0" />
+        <completion string="Coverage" description="Coverage/0" />
+        <completion string="Init" description="Init/0" />
+        <completion string="Main" description="Main/5" />
+        <completion string="MainStart" description="MainStart/5" />
+        <completion string="RunBenchmarks" description="RunBenchmarks/2" />
+        <completion string="RunExamples" description="RunExamples/1" />
+        <completion string="RunTests" description="RunTests/2" />
+        <completion string="Short" description="Short/0" />
+        <completion string="Testing" description="Testing/0" />
+        <completion string="Verbose" description="Verbose/0" />
+    </set>
+
+    <set name="go.package.sql" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Drivers" description="Drivers/0" />
+        <completion string="Named" description="Named/2" />
+        <completion string="Open" description="Open/2" />
+        <completion string="OpenDB" description="OpenDB/1" />
+        <completion string="Register" description="Register/2" />
+    </set>
+
+    <set name="go.package.runtime" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Breakpoint" description="Breakpoint/0" />
+        <completion string="CPUProfile" description="CPUProfile/0" />
+        <completion string="Caller" description="Caller/1" />
+        <completion string="Callers" description="Callers/2" />
+        <completion string="FuncForPC" description="FuncForPC/1" />
+        <completion string="GC" description="GC/0" />
+        <completion string="GOMAXPROCS" description="GOMAXPROCS/1" />
+        <completion string="GOROOT" description="GOROOT/0" />
+        <completion string="Goexit" description="Goexit/0" />
+        <completion string="GoroutineProfile" description="GoroutineProfile/1" />
+        <completion string="Gosched" description="Gosched/0" />
+        <completion string="KeepAlive" description="KeepAlive/1" />
+        <completion string="LockOSThread" description="LockOSThread/0" />
+        <completion string="MemProfile" description="MemProfile/2" />
+        <completion string="MutexProfile" description="MutexProfile/1" />
+        <completion string="NumCPU" description="NumCPU/0" />
+        <completion string="NumCgoCall" description="NumCgoCall/0" />
+        <completion string="NumGoroutine" description="NumGoroutine/0" />
+        <completion string="ReadMemStats" description="ReadMemStats/1" />
+        <completion string="ReadTrace" description="ReadTrace/1" />
+        <completion string="SetBlockProfileRate" description="SetBlockProfileRate/1" />
+        <completion string="SetCPUProfileRate" description="SetCPUProfileRate/1" />
+        <completion string="SetFinalizer" description="SetFinalizer/2" />
+        <completion string="SetMutexProfileFraction" description="SetMutexProfileFraction/1" />
+        <completion string="Stack" description="Stack/2" />
+        <completion string="StartTrace" description="StartTrace/0" />
+        <completion string="StopTrace" description="StopTrace/0" />
+        <completion string="ThreadCreateProfile" description="ThreadCreateProfile/1" />
+        <completion string="UnlockOSThread" description="UnlockOSThread/0" />
+        <completion string="Version" description="Version/0" />
+    </set>
+
+    <set name="go.package.reflect" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="Append" description="Append/2" />
+        <completion string="AppendSlice" description="AppendSlice/2" />
+        <completion string="ArrayOf" description="ArrayOf/2" />
+        <completion string="ChanOf" description="ChanOf/2" />
+        <completion string="Copy" description="Copy/2" />
+        <completion string="DeepEqual" description="DeepEqual/2" />
+        <completion string="FuncOf" description="FuncOf/3" />
+        <completion string="Indirect" description="Indirect/1" />
+        <completion string="MakeChan" description="MakeChan/2" />
+        <completion string="MakeFunc" description="MakeFunc/2" />
+        <completion string="MakeMap" description="MakeMap/1" />
+        <completion string="MakeMapWithSize" description="MakeMapWithSize/2" />
+        <completion string="MakeSlice" description="MakeSlice/3" />
+        <completion string="MapOf" description="MapOf/2" />
+        <completion string="New" description="New/1" />
+        <completion string="NewAt" description="NewAt/2" />
+        <completion string="PointerTo" description="PointerTo/1" />
+        <completion string="PtrTo" description="PtrTo/1" />
+        <completion string="Select" description="Select/1" />
+        <completion string="SliceAt" description="SliceAt/3" />
+        <completion string="SliceOf" description="SliceOf/1" />
+        <completion string="StructOf" description="StructOf/1" />
+        <completion string="Swapper" description="Swapper/1" />
+        <completion string="TypeFor" description="TypeFor/0" />
+        <completion string="TypeOf" description="TypeOf/1" />
+        <completion string="ValueOf" description="ValueOf/1" />
+        <completion string="VisibleFields" description="VisibleFields/1" />
+    </set>
+
+
+    <set name="go.package-symbols.fmt">
+        <completion string="Formatter" symbol="interface" />
+        <completion string="GoStringer" symbol="interface" />
+        <completion string="Scanner" symbol="interface" />
+        <completion string="State" symbol="interface" />
+        <completion string="Stringer" symbol="interface" />
+    </set>
+
+    <set name="go.package-symbols.strings">
+        <completion string="Builder" symbol="struct" />
+        <completion string="Reader" symbol="struct" />
+        <completion string="Replacer" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.bytes">
+        <completion string="Buffer" symbol="struct" />
+        <completion string="Reader" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.strconv">
+        <completion string="NumError" symbol="struct" />
+        <completion string="IntSize" symbol="constant" />
+    </set>
+
+    <set name="go.package-symbols.utf8">
+        <completion string="RuneError" symbol="constant" />
+        <completion string="RuneSelf" symbol="constant" />
+        <completion string="MaxRune" symbol="constant" />
+        <completion string="UTFMax" symbol="constant" />
+    </set>
+
+    <set name="go.package-symbols.math">
+        <completion string="MaxFloat32" symbol="constant" />
+        <completion string="MaxFloat64" symbol="constant" />
+        <completion string="MaxInt" symbol="constant" />
+        <completion string="MinInt" symbol="constant" />
+        <completion string="SmallestNonzeroFloat32" symbol="constant" />
+        <completion string="SmallestNonzeroFloat64" symbol="constant" />
+    </set>
+
+    <set name="go.package-symbols.rand">
+        <completion string="Rand" symbol="struct" />
+        <completion string="Source" symbol="interface" />
+        <completion string="Source64" symbol="interface" />
+        <completion string="Zipf" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.sort">
+        <completion string="Interface" symbol="interface" />
+    </set>
+
+    <set name="go.package-symbols.context">
+        <completion string="CancelCauseFunc" symbol="type" />
+        <completion string="CancelFunc" symbol="type" />
+        <completion string="Context" symbol="interface" />
+    </set>
+
+    <set name="go.package-symbols.time">
+        <completion string="Duration" symbol="type" />
+        <completion string="Location" symbol="struct" />
+        <completion string="Month" symbol="type" />
+        <completion string="ParseError" symbol="struct" />
+        <completion string="Ticker" symbol="struct" />
+        <completion string="Time" symbol="struct" />
+        <completion string="Timer" symbol="struct" />
+        <completion string="Weekday" symbol="type" />
+        <completion string="Nanosecond" symbol="constant" />
+        <completion string="Microsecond" symbol="constant" />
+        <completion string="Millisecond" symbol="constant" />
+        <completion string="Second" symbol="constant" />
+        <completion string="Minute" symbol="constant" />
+        <completion string="Hour" symbol="constant" />
+        <completion string="UTC" symbol="variable" />
+        <completion string="Local" symbol="variable" />
+    </set>
+
+    <set name="go.package-symbols.os">
+        <completion string="File" symbol="struct" />
+        <completion string="FileInfo" symbol="interface" />
+        <completion string="FileMode" symbol="type" />
+        <completion string="Process" symbol="struct" />
+        <completion string="ProcessState" symbol="struct" />
+        <completion string="Stdin" symbol="variable" />
+        <completion string="Stdout" symbol="variable" />
+        <completion string="Stderr" symbol="variable" />
+        <completion string="Args" symbol="variable" />
+    </set>
+
+    <set name="go.package-symbols.io">
+        <completion string="ByteReader" symbol="interface" />
+        <completion string="ByteScanner" symbol="interface" />
+        <completion string="ByteWriter" symbol="interface" />
+        <completion string="Closer" symbol="interface" />
+        <completion string="LimitedReader" symbol="struct" />
+        <completion string="Reader" symbol="interface" />
+        <completion string="ReaderAt" symbol="interface" />
+        <completion string="ReaderFrom" symbol="interface" />
+        <completion string="ReadCloser" symbol="interface" />
+        <completion string="ReadSeeker" symbol="interface" />
+        <completion string="ReadWriter" symbol="interface" />
+        <completion string="SectionReader" symbol="struct" />
+        <completion string="Seeker" symbol="interface" />
+        <completion string="StringWriter" symbol="interface" />
+        <completion string="Writer" symbol="interface" />
+        <completion string="WriterAt" symbol="interface" />
+        <completion string="WriterTo" symbol="interface" />
+        <completion string="EOF" symbol="variable" />
+        <completion string="ErrClosedPipe" symbol="variable" />
+        <completion string="ErrNoProgress" symbol="variable" />
+        <completion string="ErrShortBuffer" symbol="variable" />
+        <completion string="ErrShortWrite" symbol="variable" />
+        <completion string="ErrUnexpectedEOF" symbol="variable" />
+    </set>
+
+    <set name="go.package-symbols.bufio">
+        <completion string="ReadWriter" symbol="struct" />
+        <completion string="Reader" symbol="struct" />
+        <completion string="Scanner" symbol="struct" />
+        <completion string="SplitFunc" symbol="type" />
+        <completion string="Writer" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.json">
+        <completion string="Decoder" symbol="struct" />
+        <completion string="Delim" symbol="type" />
+        <completion string="Encoder" symbol="struct" />
+        <completion string="Marshaler" symbol="interface" />
+        <completion string="MarshalerError" symbol="struct" />
+        <completion string="Number" symbol="type" />
+        <completion string="RawMessage" symbol="type" />
+        <completion string="SyntaxError" symbol="struct" />
+        <completion string="Token" symbol="interface" />
+        <completion string="Unmarshaler" symbol="interface" />
+    </set>
+
+    <set name="go.package-symbols.base64">
+        <completion string="Encoding" symbol="struct" />
+        <completion string="CorruptInputError" symbol="type" />
+        <completion string="RawStdEncoding" symbol="variable" />
+        <completion string="RawURLEncoding" symbol="variable" />
+        <completion string="StdEncoding" symbol="variable" />
+        <completion string="URLEncoding" symbol="variable" />
+    </set>
+
+    <set name="go.package-symbols.binary">
+        <completion string="AppendByteOrder" symbol="interface" />
+        <completion string="ByteOrder" symbol="interface" />
+        <completion string="BigEndian" symbol="variable" />
+        <completion string="LittleEndian" symbol="variable" />
+        <completion string="NativeEndian" symbol="variable" />
+    </set>
+
+    <set name="go.package-symbols.http">
+        <completion string="Client" symbol="struct" />
+        <completion string="Cookie" symbol="struct" />
+        <completion string="CookieJar" symbol="interface" />
+        <completion string="Dir" symbol="type" />
+        <completion string="FileSystem" symbol="interface" />
+        <completion string="Flusher" symbol="interface" />
+        <completion string="Handler" symbol="interface" />
+        <completion string="HandlerFunc" symbol="type" />
+        <completion string="Header" symbol="type" />
+        <completion string="Request" symbol="struct" />
+        <completion string="Response" symbol="struct" />
+        <completion string="ResponseWriter" symbol="interface" />
+        <completion string="ServeMux" symbol="struct" />
+        <completion string="Server" symbol="struct" />
+        <completion string="Transport" symbol="struct" />
+        <completion string="DefaultClient" symbol="variable" />
+        <completion string="DefaultServeMux" symbol="variable" />
+        <completion string="DefaultTransport" symbol="variable" />
+        <completion string="MethodGet" symbol="constant" />
+        <completion string="MethodPost" symbol="constant" />
+        <completion string="MethodPut" symbol="constant" />
+        <completion string="MethodPatch" symbol="constant" />
+        <completion string="MethodDelete" symbol="constant" />
+        <completion string="StatusOK" symbol="constant" />
+        <completion string="StatusCreated" symbol="constant" />
+        <completion string="StatusNoContent" symbol="constant" />
+        <completion string="StatusBadRequest" symbol="constant" />
+        <completion string="StatusUnauthorized" symbol="constant" />
+        <completion string="StatusForbidden" symbol="constant" />
+        <completion string="StatusNotFound" symbol="constant" />
+        <completion string="StatusInternalServerError" symbol="constant" />
+    </set>
+
+    <set name="go.package-symbols.url">
+        <completion string="Error" symbol="struct" />
+        <completion string="EscapeError" symbol="type" />
+        <completion string="InvalidHostError" symbol="type" />
+        <completion string="URL" symbol="struct" />
+        <completion string="Userinfo" symbol="struct" />
+        <completion string="Values" symbol="type" />
+    </set>
+
+    <set name="go.package-symbols.net">
+        <completion string="Addr" symbol="interface" />
+        <completion string="AddrError" symbol="struct" />
+        <completion string="Conn" symbol="interface" />
+        <completion string="Dialer" symbol="struct" />
+        <completion string="DNSConfigError" symbol="struct" />
+        <completion string="DNSError" symbol="struct" />
+        <completion string="Error" symbol="interface" />
+        <completion string="IP" symbol="type" />
+        <completion string="IPAddr" symbol="struct" />
+        <completion string="IPConn" symbol="struct" />
+        <completion string="IPMask" symbol="type" />
+        <completion string="IPNet" symbol="struct" />
+        <completion string="ListenConfig" symbol="struct" />
+        <completion string="Listener" symbol="interface" />
+        <completion string="OpError" symbol="struct" />
+        <completion string="TCPAddr" symbol="struct" />
+        <completion string="TCPConn" symbol="struct" />
+        <completion string="TCPListener" symbol="struct" />
+        <completion string="UDPAddr" symbol="struct" />
+        <completion string="UDPConn" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.regexp">
+        <completion string="Regexp" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.sync">
+        <completion string="Cond" symbol="struct" />
+        <completion string="Locker" symbol="interface" />
+        <completion string="Map" symbol="struct" />
+        <completion string="Mutex" symbol="struct" />
+        <completion string="Once" symbol="struct" />
+        <completion string="Pool" symbol="struct" />
+        <completion string="RWMutex" symbol="struct" />
+        <completion string="WaitGroup" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.atomic">
+        <completion string="Bool" symbol="struct" />
+        <completion string="Int32" symbol="struct" />
+        <completion string="Int64" symbol="struct" />
+        <completion string="Pointer" symbol="struct" />
+        <completion string="Uint32" symbol="struct" />
+        <completion string="Uint64" symbol="struct" />
+        <completion string="Uintptr" symbol="struct" />
+        <completion string="Value" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.log">
+        <completion string="Logger" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.slog">
+        <completion string="Attr" symbol="struct" />
+        <completion string="Handler" symbol="interface" />
+        <completion string="HandlerOptions" symbol="struct" />
+        <completion string="Level" symbol="type" />
+        <completion string="LevelVar" symbol="struct" />
+        <completion string="Logger" symbol="struct" />
+        <completion string="LogValuer" symbol="interface" />
+        <completion string="Record" symbol="struct" />
+        <completion string="Source" symbol="struct" />
+        <completion string="Value" symbol="struct" />
+        <completion string="LevelDebug" symbol="constant" />
+        <completion string="LevelInfo" symbol="constant" />
+        <completion string="LevelWarn" symbol="constant" />
+        <completion string="LevelError" symbol="constant" />
+    </set>
+
+    <set name="go.package-symbols.flag">
+        <completion string="CommandLine" symbol="variable" />
+        <completion string="ContinueOnError" symbol="constant" />
+        <completion string="ErrorHandling" symbol="type" />
+        <completion string="ExitOnError" symbol="constant" />
+        <completion string="Flag" symbol="struct" />
+        <completion string="FlagSet" symbol="struct" />
+        <completion string="Getter" symbol="interface" />
+        <completion string="PanicOnError" symbol="constant" />
+        <completion string="Value" symbol="interface" />
+    </set>
+
+    <set name="go.package-symbols.testing">
+        <completion string="B" symbol="struct" />
+        <completion string="BenchmarkResult" symbol="struct" />
+        <completion string="F" symbol="struct" />
+        <completion string="M" symbol="struct" />
+        <completion string="T" symbol="struct" />
+        <completion string="TB" symbol="interface" />
+    </set>
+
+    <set name="go.package-symbols.sql">
+        <completion string="ColumnType" symbol="struct" />
+        <completion string="Conn" symbol="struct" />
+        <completion string="DB" symbol="struct" />
+        <completion string="DBStats" symbol="struct" />
+        <completion string="IsolationLevel" symbol="type" />
+        <completion string="NamedArg" symbol="struct" />
+        <completion string="Null" symbol="struct" />
+        <completion string="NullBool" symbol="struct" />
+        <completion string="NullFloat64" symbol="struct" />
+        <completion string="NullInt64" symbol="struct" />
+        <completion string="NullString" symbol="struct" />
+        <completion string="NullTime" symbol="struct" />
+        <completion string="Result" symbol="interface" />
+        <completion string="Row" symbol="struct" />
+        <completion string="Rows" symbol="struct" />
+        <completion string="Stmt" symbol="struct" />
+        <completion string="Tx" symbol="struct" />
+    </set>
+
+    <set name="go.package-symbols.runtime">
+        <completion string="BlockProfileRecord" symbol="struct" />
+        <completion string="Frame" symbol="struct" />
+        <completion string="Frames" symbol="struct" />
+        <completion string="Func" symbol="struct" />
+        <completion string="MemProfileRecord" symbol="struct" />
+        <completion string="MemStats" symbol="struct" />
+        <completion string="StackRecord" symbol="struct" />
+        <completion string="Compiler" symbol="constant" />
+    </set>
+
+    <set name="go.package-symbols.reflect">
+        <completion string="ChanDir" symbol="type" />
+        <completion string="Kind" symbol="type" />
+        <completion string="MapIter" symbol="struct" />
+        <completion string="Method" symbol="struct" />
+        <completion string="SelectCase" symbol="struct" />
+        <completion string="SelectDir" symbol="type" />
+        <completion string="StructField" symbol="struct" />
+        <completion string="StructTag" symbol="type" />
+        <completion string="Type" symbol="interface" />
+        <completion string="Value" symbol="struct" />
+        <completion string="ValueError" symbol="struct" />
+    </set>
+
+</completions>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add extensive contextual offline completions for commonly used Go standard
+  library packages.
 - Replace the extension icon.
 
 ## 0.1.0

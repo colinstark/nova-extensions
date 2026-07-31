@@ -96,6 +96,24 @@ def validate_xml(bundle: pathlib.Path) -> None:
                 error(f"{completion_path}: duplicate completion set {name}")
             else:
                 completion_sets.add(name)
+            completion_items: set[tuple[str, str | None]] = set()
+            for completion in completion_set.findall("./completion"):
+                completion_name = completion.attrib.get("string")
+                if not completion_name:
+                    error(
+                        f"{completion_path}: {name} has completion without string"
+                    )
+                else:
+                    completion_item = (
+                        completion_name, completion.attrib.get("description")
+                    )
+                    if completion_item in completion_items:
+                        error(
+                            f"{completion_path}: {name} has duplicate completion "
+                            f"{completion_name}"
+                        )
+                    else:
+                        completion_items.add(completion_item)
         for syntax in root.findall("./provider/syntax"):
             if syntax.text not in syntax_names:
                 error(
@@ -123,6 +141,21 @@ def validate_xml(bundle: pathlib.Path) -> None:
             name = f"erlang.otp.{module}"
             if name not in completion_sets:
                 error(f"{bundle}: missing core OTP completion set {name}")
+
+    required_contextual_sets = {
+        "Elixir.novaextension": {
+            "elixir.module.Enum", "elixir.module.GenServer",
+            "elixir.module.Phoenix.Controller",
+            "elixir.module.Ecto.Changeset", "elixir.module.Plug.Conn",
+        },
+        "Go.novaextension": {
+            "go.package.fmt", "go.package.strings", "go.package.http",
+            "go.package.json", "go.package.time",
+        },
+    }
+    for name in sorted(required_contextual_sets.get(bundle.name, set())):
+        if name not in completion_sets:
+            error(f"{bundle}: missing contextual completion set {name}")
 
 
 def validate_binary(binary: pathlib.Path, language: str) -> None:
