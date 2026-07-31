@@ -91,6 +91,7 @@ Name = "Hello".
 % stored in modules. Modules are stored in files with `.erl` extensions.
 % Modules must be compiled before the code can be run. A compiled module has the
 % extension `.beam`.
+
 -module(geometry).
 -export([area/1]). % the list of functions exported from the module.
 
