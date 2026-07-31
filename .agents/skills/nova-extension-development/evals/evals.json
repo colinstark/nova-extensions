@@ -1,0 +1,23 @@
+{
+  "skill_name": "nova-extension-development",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a Tree-sitter language syntax to this Nova workspace for a parser that has a tagged release.",
+      "expected_output": "Uses the parser lock, universal build workflow, Nova query captures, fixtures, and local validation without publishing.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Update the Go parser to the newest upstream version.",
+      "expected_output": "Reports the version, updates immutable pin and checksum deliberately, rebuilds, checks queries and fixtures, and does not create a PR.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Add a language server for one of these Nova extensions.",
+      "expected_output": "Uses a local Nova 14 registry draft and local-file testing rather than extension-managed downloads or external submission.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+**/__pycache__/
+**/_build/
+**/deps/
+dist/
+registry/registry.json
+*.novaextension.zip

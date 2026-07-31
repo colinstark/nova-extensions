@@ -1,0 +1,7 @@
+<main>
+  <h1><%= @title %></h1>
+  <%# This is an EEx comment. %>
+  <%= if @enabled do %>
+    <p>Hello, <%= @name %></p>
+  <% end %>
+</main>

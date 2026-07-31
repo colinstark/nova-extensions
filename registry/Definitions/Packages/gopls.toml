@@ -1,0 +1,15 @@
+# Local Nova 14 capability probe. The official registry currently has no
+# pkg:golang example, so this must pass local managed-install testing before it
+# is considered suitable for contribution.
+id = "gopls"
+name = "gopls"
+description = "The official Go language server."
+homepage = "https://pkg.go.dev/golang.org/x/tools/gopls"
+licenses = ["BSD-3-Clause"]
+categories = ["LSP"]
+
+[source]
+id = "pkg:golang/golang.org/x/tools/gopls@v0.23.0"
+
+[bin]
+gopls = "golang:gopls"

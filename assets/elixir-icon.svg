@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#713f98"/>
+      <stop offset="1" stop-color="#3b1d5a"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bg)"/>
+  <path d="M32 12c7 9 14 17 14 26a14 14 0 1 1-28 0c0-9 7-17 14-26Z" fill="none" stroke="#fff" stroke-width="3"/>
+  <text x="32" y="43" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="18" font-weight="700" fill="#fff">Ex</text>
+</svg>

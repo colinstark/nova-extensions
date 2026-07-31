@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "parsers": [
+    {
+      "name": "elixir",
+      "version": "v0.3.5",
+      "source": "https://github.com/elixir-lang/tree-sitter-elixir",
+      "archive": "https://codeload.github.com/elixir-lang/tree-sitter-elixir/tar.gz/refs/tags/v0.3.5",
+      "sha256": "7d8bf37949e2bea75a19d38491d7680ed1c9f0f5a41a5235832d718ec174c7c4",
+      "language": "elixir",
+      "destinations": ["Elixir.novaextension/Syntaxes"]
+    },
+    {
+      "name": "heex",
+      "version": "v0.9.0",
+      "source": "https://github.com/phoenixframework/tree-sitter-heex",
+      "archive": "https://codeload.github.com/phoenixframework/tree-sitter-heex/tar.gz/refs/tags/v0.9.0",
+      "sha256": "8064cef025207d5c051398eba5936d31d716b28b0ed2638cea34cd4449153cf6",
+      "language": "heex",
+      "destinations": ["Elixir.novaextension/Syntaxes"]
+    },
+    {
+      "name": "embedded-template",
+      "version": "v0.25.0",
+      "source": "https://github.com/tree-sitter/tree-sitter-embedded-template",
+      "archive": "https://codeload.github.com/tree-sitter/tree-sitter-embedded-template/tar.gz/refs/tags/v0.25.0",
+      "sha256": "c45330d6c53b64c9dfbcb00e85ddb5b3f79e0f3457bc76ca764c57630ee4df54",
+      "language": "embedded_template",
+      "destinations": ["Elixir.novaextension/Syntaxes"]
+    },
+    {
+      "name": "go",
+      "version": "v0.25.0",
+      "source": "https://github.com/tree-sitter/tree-sitter-go",
+      "archive": "https://codeload.github.com/tree-sitter/tree-sitter-go/tar.gz/refs/tags/v0.25.0",
+      "sha256": "2dc241b97872c53195e01b86542b411a3c1a6201d9c946c78d5c60c063bba1ef",
+      "language": "go",
+      "destinations": ["Go.novaextension/Syntaxes"]
+    },
+    {
+      "name": "gomod",
+      "version": "v1.1.0",
+      "source": "https://github.com/camdencheek/tree-sitter-go-mod",
+      "archive": "https://codeload.github.com/camdencheek/tree-sitter-go-mod/tar.gz/refs/tags/v1.1.0",
+      "sha256": "66f55e0dfa9d654484146c405261d667196d3b20872fa3f7813d5125a82d6de8",
+      "language": "gomod",
+      "destinations": ["Go.novaextension/Syntaxes"]
+    },
+    {
+      "name": "gowork",
+      "version": "949a8a470559543857a62102c84700d291fc984c",
+      "source": "https://github.com/omertuc/tree-sitter-go-work",
+      "archive": "https://codeload.github.com/omertuc/tree-sitter-go-work/tar.gz/949a8a470559543857a62102c84700d291fc984c",
+      "sha256": "e72981468f9d17af91d5a0f2d54b082b86a863d5cbba6cce792e0d4f54bb4e38",
+      "language": "gowork",
+      "destinations": ["Go.novaextension/Syntaxes"]
+    },
+    {
+      "name": "gosum",
+      "version": "v1.0.0",
+      "source": "https://github.com/tree-sitter-grammars/tree-sitter-go-sum",
+      "archive": "https://codeload.github.com/tree-sitter-grammars/tree-sitter-go-sum/tar.gz/refs/tags/v1.0.0",
+      "sha256": "8d4f375a74ebb7c4251c636c3c5619b09400a2ae07ed95c17d45f4eec874568f",
+      "language": "gosum",
+      "destinations": ["Go.novaextension/Syntaxes"]
+    }
+  ]
+}

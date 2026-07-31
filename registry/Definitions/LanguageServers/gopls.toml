@@ -1,0 +1,6 @@
+id = "gopls"
+name = "gopls"
+languages = ["go"]
+package = "gopls"
+command = ["gopls"]
+root_markers = ["go.work", "go.mod", ".git"]
