@@ -22,6 +22,7 @@ URL="https://github.com/expert-lsp/expert/releases/download/${VERSION}/${ASSET}"
 
 LOCAL_BIN="${HOME}/.local/bin"
 BREW_BIN="/opt/homebrew/bin"
+MISE_SHIMS="${HOME}/.local/share/mise/shims"
 NOVA_TOOLS_BIN="${HOME}/Library/Application Support/Nova/Tools/bin"
 CACHE_DIR="${HOME}/.cache/nova-expert"
 ERL_ROOT_CANDIDATES=(
@@ -34,19 +35,72 @@ ELIXIR_BIN_CANDIDATES=(
   "${HOME}/.local/share/mise/installs/elixir/latest/bin"
 )
 
+# If Expert is already installed via mise (shim or package), prefer that path
+# for linking into GUI-visible locations instead of re-downloading.
+resolve_existing_expert() {
+  local candidate
+  for candidate in \
+    "${MISE_SHIMS}/expert" \
+    "${LOCAL_BIN}/expert" \
+    "${BREW_BIN}/expert" \
+    "${NOVA_TOOLS_BIN}/expert" \
+    "${HOME}/.asdf/shims/expert"
+  do
+    if [[ -x "$candidate" && ! -d "$candidate" ]]; then
+      # Resolve shims to a real binary when possible
+      if command -v readlink >/dev/null 2>&1; then
+        local real
+        real="$(readlink -f "$candidate" 2>/dev/null || true)"
+        if [[ -n "$real" && -x "$real" ]]; then
+          echo "$real"
+          return 0
+        fi
+      fi
+      echo "$candidate"
+      return 0
+    fi
+  done
+  # Scan mise installs for expert-* package layouts
+  local installs="${HOME}/.local/share/mise/installs"
+  if [[ -d "$installs" ]]; then
+    local found
+    found="$(find "$installs" -type f \( -name expert -o -name 'expert_darwin_*' \) 2>/dev/null | head -1 || true)"
+    if [[ -n "$found" && -x "$found" ]]; then
+      echo "$found"
+      return 0
+    fi
+  fi
+  return 1
+}
+
 mkdir -p "$LOCAL_BIN" "$CACHE_DIR" "$NOVA_TOOLS_BIN"
 
-echo "==> Downloading Expert ${VERSION} (${ASSET})"
-curl -fL --retry 3 -o "${CACHE_DIR}/${ASSET}" "$URL"
-chmod +x "${CACHE_DIR}/${ASSET}"
-cp -f "${CACHE_DIR}/${ASSET}" "${LOCAL_BIN}/expert"
-chmod +x "${LOCAL_BIN}/expert"
+EXISTING="$(resolve_existing_expert || true)"
+if [[ -n "${EXISTING}" && "${EXPERT_FORCE_DOWNLOAD:-}" != "1" ]]; then
+  echo "==> Found existing Expert at ${EXISTING} (set EXPERT_FORCE_DOWNLOAD=1 to re-fetch ${VERSION})"
+  cp -f "${EXISTING}" "${LOCAL_BIN}/expert"
+  chmod +x "${LOCAL_BIN}/expert"
+else
+  echo "==> Downloading Expert ${VERSION} (${ASSET})"
+  curl -fL --retry 3 -o "${CACHE_DIR}/${ASSET}" "$URL"
+  chmod +x "${CACHE_DIR}/${ASSET}"
+  cp -f "${CACHE_DIR}/${ASSET}" "${LOCAL_BIN}/expert"
+  chmod +x "${LOCAL_BIN}/expert"
+fi
+
 cp -f "${LOCAL_BIN}/expert" "${NOVA_TOOLS_BIN}/expert"
 chmod +x "${NOVA_TOOLS_BIN}/expert"
 
 if [[ -d "$BREW_BIN" && -w "$BREW_BIN" ]]; then
   ln -sfn "${LOCAL_BIN}/expert" "${BREW_BIN}/expert"
   echo "==> Linked ${BREW_BIN}/expert"
+fi
+
+# Expose on mise shims path when that directory exists (GUI PATH often includes it
+# after install script sets launchctl PATH).
+if [[ -d "$MISE_SHIMS" && -w "$MISE_SHIMS" ]]; then
+  ln -sfn "${LOCAL_BIN}/expert" "${MISE_SHIMS}/expert"
+  echo "==> Linked ${MISE_SHIMS}/expert"
 fi
 
 echo "==> Expert $(${LOCAL_BIN}/expert --version)"
@@ -135,13 +189,15 @@ for elixir_bin in "${ELIXIR_BIN_CANDIDATES[@]}"; do
 done
 
 # Expand GUI app PATH so Nova can find expert/elixir/erl without a custom LS path.
-GUI_PATH="${LOCAL_BIN}:${BREW_BIN}:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# Include mise shims: many Elixir/Erlang installs only exist there.
+GUI_PATH="${LOCAL_BIN}:${MISE_SHIMS}:${BREW_BIN}:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 if command -v launchctl >/dev/null 2>&1; then
   launchctl setenv PATH "$GUI_PATH" || true
   if [[ -n "${ERL_ROOT:-}" ]]; then
     launchctl setenv ERL_ROOTDIR "$ERL_ROOT" || true
   fi
   echo "==> Set launchctl PATH for GUI apps (restart Nova to apply)"
+  echo "    PATH=${GUI_PATH}"
 fi
 
 # Optionally clear a half-built engine cache when requested

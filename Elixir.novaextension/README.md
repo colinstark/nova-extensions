@@ -55,7 +55,7 @@ Then fully quit Nova (Cmd-Q) and reopen a Mix project (`mix.exs` as root).
 | Symptom | Cause | Fix |
 |---|---|---|
 | Hover / cross-file completion empty; log says `before engine … Ignoring` | Project engine not finished (or stuck) | Wait for `Engine initialized for project …` in `.expert/expert.log`. If stuck: quit Nova, `pkill -f build_engine.exs`, `EXPERT_CLEAN_ENGINE=1 scripts/install-expert-for-nova.sh`, reopen |
-| Language settings show Expert on, but no log activity | Nova GUI PATH is often only `/usr/bin:/bin` — cannot find `expert` | Run the install script (puts Expert on GUI-visible paths) **or** Custom Language Server: absolute path to `expert`, args `--stdio` |
+| Language settings show Expert on, but no log activity | Nova GUI PATH is often only `/usr/bin:/bin` — cannot find `expert` (registry empty, mise/Homebrew invisible) | Run the install script (links Expert into `~/.local/bin`, mise shims, Homebrew, Nova Tools) **or** Custom Language Server with the absolute path (`mise which expert` / `~/.local/bin/expert`), args `--stdio` |
 | Watching `project/.expert/expert.log` stays old | Expert may log under the workspace cwd (e.g. monorepo parent) | Also check `~/Developer/nova/.expert/expert.log` if that is where Nova’s process cwd is |
 | Engine never builds | System `erl` wrapper broken when symlinked (common with mise) | Install script writes a direct `erlexec` wrapper; ensure `elixir`/`erl` work in a clean shell |
 
