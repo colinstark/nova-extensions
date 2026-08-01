@@ -11,7 +11,7 @@ aliases are project-specific.
 
 ## Format on save
 
-Format on save is **disabled by default**. Enable it in Extension Preferences,
+Format on save is **enabled by default**. Disable it in Extension Preferences,
 or override it per workspace (inherit / enable / disable).
 
 When enabled, saving a local `.go` file runs the `gofmt` that ships with the Go

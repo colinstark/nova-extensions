@@ -15,7 +15,7 @@ testing, packaging, or releases.
 - Build parsers with `scripts/build-parsers.sh`; do not commit downloaded source trees.
 - Preserve upstream license notices in `THIRD_PARTY_NOTICES.md`.
 - Keep fallback completions deliberately small: stable keywords, predeclared values/functions, common declaration forms, and indexed local symbols.
-- Format on save is optional and off by default. Elixir uses `mix format` on
+- Format on save is optional and on by default. Elixir uses `mix format` on
   stdin; Go uses toolchain `gofmt` on stdin. Do not bundle formatters or open a
   shell with interpolated paths. Erlang stays runtime-free.
 - Test with the language server disabled before testing it enabled.

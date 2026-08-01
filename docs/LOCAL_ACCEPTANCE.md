@@ -37,10 +37,10 @@ scripts/validate.sh
 - [ ] HEEx tags/components fold and appear as symbols.
 - [ ] `.eex` selects EEx and highlights HTML plus injected Elixir.
 - [ ] Stopping Expert does not remove syntax highlighting or fallback completions.
-- [ ] Format on save is off by default; enabling the global preference formats
-  local `.ex`, `.exs`, `.heex`, and `.eex` buffers with `mix format` on save.
-- [ ] Workspace override can force enable/disable independent of the global
-  preference; inherit follows the global setting.
+- [ ] Format on save is on by default and formats local `.ex`, `.exs`, `.heex`,
+  and `.eex` buffers with `mix format` on save.
+- [ ] Disabling the global preference stops formatting; workspace override can
+  force enable/disable independent of the global setting.
 - [ ] Cursor/selection remains usable after a successful format-on-save.
 - [ ] Missing Mix, formatter errors, and timeouts leave the original document
   and report a concise warning; identical failures stay quiet until success.
@@ -60,10 +60,10 @@ scripts/validate.sh
 - [ ] `go.mod`, `go.work`, and `go.sum` select their exact syntaxes.
 - [ ] Directives and metadata highlight; grouped directives fold where applicable.
 - [ ] Stopping gopls does not remove syntax highlighting or fallback completions.
-- [ ] Format on save is off by default; enabling the global preference formats
-  local `.go` buffers with toolchain `gofmt` on save.
-- [ ] Workspace override can force enable/disable independent of the global
-  preference; inherit follows the global setting.
+- [ ] Format on save is on by default and formats local `.go` buffers with
+  toolchain `gofmt` on save.
+- [ ] Disabling the global preference stops formatting; workspace override can
+  force enable/disable independent of the global setting.
 - [ ] `go.mod` / `go.work` / `go.sum` are not reformatted on save.
 - [ ] Cursor/selection remains usable after a successful format-on-save.
 - [ ] Missing gofmt, syntax errors, and timeouts leave the original document

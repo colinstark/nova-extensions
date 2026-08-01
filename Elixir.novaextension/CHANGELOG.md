@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add optional format on save with `mix format` (disabled by default; global
+- Add optional format on save with `mix format` (enabled by default; global
   preference plus per-workspace inherit/enable/disable override).
 - Add extensive offline Kernel, guard, type, standard-library, OTP, Phoenix,
   Ecto, Plug, Mix, ExUnit, and Logger completions.

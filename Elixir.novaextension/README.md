@@ -15,7 +15,7 @@ Tree-sitter language support for Elixir, HEEx, and EEx on Nova 14 or newer.
 
 ## Format on save
 
-Format on save is **disabled by default**. Enable it in Extension Preferences,
+Format on save is **enabled by default**. Disable it in Extension Preferences,
 or override it per workspace (inherit / enable / disable).
 
 When enabled, saving a local `.ex`, `.exs`, `.heex`, or `.eex` file runs:

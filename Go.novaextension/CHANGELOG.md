@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add optional format on save with the toolchain `gofmt` (disabled by default;
+- Add optional format on save with the toolchain `gofmt` (enabled by default;
   global preference plus per-workspace inherit/enable/disable override).
 - Add extensive contextual offline completions for commonly used Go standard
   library packages.

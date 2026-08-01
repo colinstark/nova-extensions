@@ -83,8 +83,8 @@ def validate_format_on_save_runtime(
         else:
             if global_pref.get("type") != "boolean":
                 error(f"{manifest_path}: {preference_key} must be boolean")
-            if global_pref.get("default") is not False:
-                error(f"{manifest_path}: {preference_key} default must be false")
+            if global_pref.get("default") is not True:
+                error(f"{manifest_path}: {preference_key} default must be true")
 
     workspace = manifest.get("configWorkspace")
     if not isinstance(workspace, list) or not workspace:

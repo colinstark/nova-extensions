@@ -23,9 +23,9 @@
         {
             "key": "elixir.format-on-save",
             "title": "Format on Save",
-            "description": "Run mix format on local Elixir, HEEx, and EEx files before save. Disabled by default. Requires mix on PATH.",
+            "description": "Run mix format on local Elixir, HEEx, and EEx files before save. Enabled by default. Requires mix on PATH.",
             "type": "boolean",
-            "default": false
+            "default": true
         }
     ],
     "configWorkspace": [

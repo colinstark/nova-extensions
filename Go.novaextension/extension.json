@@ -21,9 +21,9 @@
         {
             "key": "go.format-on-save",
             "title": "Format on Save",
-            "description": "Run gofmt on local .go files before save. Disabled by default. Uses the gofmt that ships with the Go toolchain on PATH.",
+            "description": "Run gofmt on local .go files before save. Enabled by default. Uses the gofmt that ships with the Go toolchain on PATH.",
             "type": "boolean",
-            "default": false
+            "default": true
         }
     ],
     "configWorkspace": [

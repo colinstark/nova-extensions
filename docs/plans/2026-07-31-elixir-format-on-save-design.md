@@ -14,7 +14,7 @@ language server is enabled.
 
 ## User experience
 
-Format-on-save is disabled by default. A global boolean preference enables it
+Format-on-save is enabled by default. A global boolean preference toggles it
 for all workspaces. A workspace preference provides three choices:
 
 - inherit the global preference;
