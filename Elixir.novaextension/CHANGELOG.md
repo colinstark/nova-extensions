@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Mix task assistant (compile, test, deps, format check, IEx, Observer,
+  Phoenix/Ecto when detected) and command-palette actions (test at
+  cursor/file/project, start IEx/Observer, open mix.exs / .formatter.exs).
 - Warn once on activate when the Expert binary is missing (hover and
   project-wide completion need Expert; see README and
   `scripts/install-expert-for-nova.sh`). Discovery checks mise shims/installs,

@@ -47,6 +47,14 @@ scripts/validate.sh
 - [ ] Nested/umbrella project roots pick up the intended `.formatter.exs`.
 - [ ] Format on save works with Expert disabled and still works with Expert
   enabled (does not require the language server).
+- [ ] In a plain Mix app: Mix Build/Test/Deps/Format Check, IEx, and Observer
+  tasks appear; no Phoenix/Ecto-only tasks.
+- [ ] In a Phoenix + Ecto app: IEx + Phoenix, Phoenix Server, and Ecto tasks
+  appear; Mix Run uses IEx-attached `phx.server`.
+- [ ] Command palette shows Elixir: Test at Cursor / Test File / Test Project,
+  Start IEx / Observer, Open mix.exs / .formatter.exs.
+- [ ] Test at Cursor runs `mix test path:line` for an ExUnit failure location.
+- [ ] Non-Mix folders contribute no Mix tasks.
 
 ## Go extension
 

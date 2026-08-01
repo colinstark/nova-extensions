@@ -10,24 +10,32 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ERRORS: list[str] = []
 
-# Bundles permitted a narrowly scoped format-on-save runtime.
+# Bundles permitted a narrowly scoped process runtime (format-on-save, tasks, …).
 FORMAT_ON_SAVE_BUNDLES = {
     "Elixir.novaextension": {
         "preference_key": "elixir.format-on-save",
         "activation_languages": {"elixir", "heex", "eex"},
+        "optional_activation": {"onWorkspaceContains:mix.exs"},
         "required_scripts": (
             "main.js",
             "format-on-save.js",
             "core.js",
             "expert-check.js",
+            "tasks.js",
+            "commands.js",
         ),
         "formatter_command": "mix",
+        "require_commands": True,
+        "require_tasks_category": True,
     },
     "Go.novaextension": {
         "preference_key": "go.format-on-save",
         "activation_languages": {"go"},
+        "optional_activation": set(),
         "required_scripts": ("main.js", "format-on-save.js", "core.js"),
         "formatter_command": "gofmt",
+        "require_commands": False,
+        "require_tasks_category": False,
     },
 }
 
@@ -51,11 +59,74 @@ def validate_format_on_save_runtime(
 
     activation = set(manifest.get("activationEvents") or [])
     expected = {f"onLanguage:{name}" for name in spec["activation_languages"]}
-    if activation != expected:
+    optional = set(spec.get("optional_activation") or set())
+    missing_activation = sorted(expected - activation)
+    if missing_activation:
         error(
-            f"{manifest_path}: activationEvents must be "
-            f"{sorted(expected)}, got {sorted(activation)}"
+            f"{manifest_path}: activationEvents missing "
+            f"{missing_activation}"
         )
+    unexpected_activation = sorted(activation - expected - optional)
+    if unexpected_activation:
+        error(
+            f"{manifest_path}: unexpected activationEvents "
+            f"{unexpected_activation}"
+        )
+
+    categories = set(manifest.get("categories") or [])
+    if spec.get("require_tasks_category") and "tasks" not in categories:
+        error(f"{manifest_path}: categories must include tasks")
+    if spec.get("require_commands") and "commands" not in categories:
+        error(f"{manifest_path}: categories must include commands")
+
+    if spec.get("require_commands"):
+        commands = manifest.get("commands")
+        if not isinstance(commands, dict) or not commands:
+            error(f"{manifest_path}: missing commands object")
+        else:
+            found_cmds: set[str] = set()
+            for section, items in commands.items():
+                if not isinstance(items, list):
+                    error(f"{manifest_path}: commands.{section} must be a list")
+                    continue
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    if item.get("separator"):
+                        continue
+                    cmd = item.get("command")
+                    title = item.get("title")
+                    if not cmd or not title:
+                        error(
+                            f"{manifest_path}: command entry in {section} "
+                            "needs title and command"
+                        )
+                    else:
+                        found_cmds.add(cmd)
+            required_cmds = {
+                "elixir.testAtCursor",
+                "elixir.testFile",
+                "elixir.testProject",
+                "elixir.startIex",
+                "elixir.startIexPhoenix",
+                "elixir.startObserver",
+                "elixir.openMixExs",
+                "elixir.openFormatterExs",
+            }
+            missing_cmds = sorted(required_cmds - found_cmds)
+            if missing_cmds:
+                error(
+                    f"{manifest_path}: missing commands "
+                    f"{', '.join(missing_cmds)}"
+                )
+
+        matchers = manifest.get("issueMatchers")
+        if not isinstance(matchers, dict) or not matchers:
+            error(f"{manifest_path}: missing issueMatchers for Mix tasks")
+        else:
+            for name in ("elixir-mix-compile", "elixir-mix-test"):
+                if name not in matchers:
+                    error(f"{manifest_path}: missing issueMatcher {name}")
 
     entitlements = manifest.get("entitlements")
     if not isinstance(entitlements, dict):

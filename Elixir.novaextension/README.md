@@ -33,6 +33,44 @@ intact and report details in the Extension Console.
 This path does not require Expert. The extension does not install Elixir or
 Mix; `mix` must already be on your `PATH`.
 
+## Tasks and commands
+
+When the workspace (or open document) is inside a Mix project (`mix.exs`), the
+extension contributes tasks and command-palette actions. These use `mix` /
+`iex` / `elixir` on your `PATH` (GUI PATH is expanded for common mise /
+Homebrew locations). They do **not** require Expert.
+
+### Tasks (sidebar / task picker)
+
+| Task | What it runs |
+|---|---|
+| **Mix** → Build | `mix compile` |
+| **Mix** → Run | `iex -S mix phx.server` (only when Phoenix is detected) |
+| **IEx** | `iex -S mix` |
+| **IEx + Phoenix** | `iex -S mix phx.server` (Phoenix projects) |
+| **Phoenix Server** | `mix phx.server` (Phoenix projects) |
+| **Observer** | `elixir -S mix run --no-halt -e ":observer.start()"` |
+| **Mix Test** | `mix test` |
+| **Mix Deps Get** | `mix deps.get` |
+| **Mix Format Check** | `mix format --check-formatted` |
+| **Ecto Create / Migrate / Rollback** | matching `mix ecto.*` (Ecto projects) |
+
+Phoenix and Ecto are detected from `mix.exs` deps or an existing `deps/` tree.
+Compile and test tasks attach issue matchers so failures can become clickable
+Issues.
+
+### Commands (Command Palette / Extensions menu)
+
+Search for **Elixir:** in the command palette:
+
+- **Test at Cursor** / **Test File** / **Test Project**
+- **Start IEx** / **Start IEx + Phoenix** / **Start Observer**
+- **Open mix.exs** / **Open .formatter.exs**
+
+Focused tests need a saved on-disk file. Interactive shells (IEx, Observer)
+are nicer from the **Tasks** UI (stoppable report); palette commands stream to
+the Extension Console.
+
 ## Semantic language features
 
 Nova 14 can connect this syntax to

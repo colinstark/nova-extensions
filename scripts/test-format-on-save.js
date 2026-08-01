@@ -266,6 +266,172 @@ test("shouldReplaceBuffer: null/undefined output discarded", () => {
   assert.strictEqual(goCore.shouldReplaceBuffer("a", "a", undefined), false);
 });
 
+// --- Mix detection / argv builders (tasks + commands) ---
+
+function mixDeps(existing, texts) {
+  const set = new Set(existing);
+  const files = texts || {};
+  return {
+    join: path.posix.join,
+    dirname: path.posix.dirname,
+    pathExists: (candidate) => set.has(candidate),
+    readText: (candidate) => files[candidate] || "",
+  };
+}
+
+test("elixir: resolveMixRoot finds nearest mix.exs", () => {
+  const deps = mixDeps([
+    "/workspace/mix.exs",
+    "/workspace/apps/web/mix.exs",
+  ]);
+  assert.strictEqual(
+    elixirCore.resolveMixRoot("/workspace/apps/web/lib", "/workspace", deps),
+    "/workspace/apps/web"
+  );
+  assert.strictEqual(
+    elixirCore.resolveMixRoot("/workspace/lib", "/workspace", deps),
+    "/workspace"
+  );
+});
+
+test("elixir: resolveMixRoot returns null without mix.exs", () => {
+  const deps = mixDeps([]);
+  assert.strictEqual(
+    elixirCore.resolveMixRoot("/workspace/lib", "/workspace", deps),
+    null
+  );
+});
+
+test("elixir: detectMixCapabilities via mix.exs text", () => {
+  const deps = mixDeps(["/app/mix.exs"], {
+    "/app/mix.exs":
+      'defp deps do [{:phoenix, "~> 1.7"}, {:ecto_sql, "~> 3.0"}] end',
+  });
+  const caps = elixirCore.detectMixCapabilities("/app", deps);
+  assert.strictEqual(caps.phoenix, true);
+  assert.strictEqual(caps.ecto, true);
+});
+
+test("elixir: detectMixCapabilities via deps folders", () => {
+  const deps = mixDeps([
+    "/app/mix.exs",
+    "/app/deps/phoenix",
+    "/app/deps/ecto",
+  ]);
+  const caps = elixirCore.detectMixCapabilities("/app", deps);
+  assert.strictEqual(caps.phoenix, true);
+  assert.strictEqual(caps.ecto, true);
+});
+
+test("elixir: detectMixCapabilities plain Mix app", () => {
+  const deps = mixDeps(["/app/mix.exs"], {
+    "/app/mix.exs": "def project, do: [app: :plain]",
+  });
+  const caps = elixirCore.detectMixCapabilities("/app", deps);
+  assert.strictEqual(caps.phoenix, false);
+  assert.strictEqual(caps.ecto, false);
+});
+
+test("elixir: buildMixTestTarget relative path:line", () => {
+  assert.strictEqual(
+    elixirCore.buildMixTestTarget(
+      "/app/test/foo_test.exs",
+      42,
+      "/app"
+    ),
+    "test/foo_test.exs:42"
+  );
+  assert.strictEqual(
+    elixirCore.buildMixTestTarget("/app/test/foo_test.exs", null, "/app"),
+    "test/foo_test.exs"
+  );
+});
+
+test("elixir: buildMixTestTarget preserves spaces as single argv element", () => {
+  const target = elixirCore.buildMixTestTarget(
+    "/app/test/my test.exs",
+    3,
+    "/app"
+  );
+  assert.strictEqual(target, "test/my test.exs:3");
+  const args = elixirCore.buildMixTestArgs(target);
+  assert.deepStrictEqual(args, ["mix", "test", "test/my test.exs:3"]);
+});
+
+test("elixir: lineNumberAtOffset is 1-based", () => {
+  const text = "a\nb\nc\n";
+  assert.strictEqual(elixirCore.lineNumberAtOffset(text, 0), 1);
+  assert.strictEqual(elixirCore.lineNumberAtOffset(text, 2), 2);
+  assert.strictEqual(elixirCore.lineNumberAtOffset(text, 4), 3);
+});
+
+test("elixir: argv builders are discrete env args", () => {
+  assert.deepStrictEqual(elixirCore.buildMixCompileArgs(), ["mix", "compile"]);
+  assert.deepStrictEqual(elixirCore.buildIexArgs(), ["iex", "-S", "mix"]);
+  assert.deepStrictEqual(elixirCore.buildIexPhoenixArgs(), [
+    "iex",
+    "-S",
+    "mix",
+    "phx.server",
+  ]);
+  assert.deepStrictEqual(elixirCore.buildObserverArgs(), [
+    "elixir",
+    "-S",
+    "mix",
+    "run",
+    "--no-halt",
+    "-e",
+    ":observer.start()",
+  ]);
+  assert.deepStrictEqual(elixirCore.buildMixFormatCheckArgs(), [
+    "mix",
+    "format",
+    "--check-formatted",
+  ]);
+});
+
+test("elixir: resolveFormatterPath finds nearest .formatter.exs", () => {
+  const deps = mixDeps([
+    "/workspace/.formatter.exs",
+    "/workspace/apps/web/.formatter.exs",
+  ]);
+  assert.strictEqual(
+    elixirCore.resolveFormatterPath(
+      "/workspace/apps/web/lib",
+      "/workspace",
+      deps
+    ),
+    "/workspace/apps/web/.formatter.exs"
+  );
+});
+
+test("elixir: buildToolPath expands and joins", () => {
+  const pathStr = elixirCore.buildToolPath(
+    (p) => p.replace(/^~/, "/Users/me"),
+    "/custom/bin"
+  );
+  assert.ok(pathStr.includes("/Users/me/.local/bin"));
+  assert.ok(pathStr.includes("/Users/me/.local/share/mise/shims"));
+  assert.ok(pathStr.endsWith("/custom/bin") || pathStr.includes("/custom/bin"));
+});
+
+test("elixir: issue matcher patterns match sample Mix output", () => {
+  const compile =
+    /^\*\* \([^)]+\) ([^:]+):(\d+):\s*(.+)$/;
+  const m = "** (CompileError) lib/demo.ex:10: undefined function".match(
+    compile
+  );
+  assert.ok(m);
+  assert.strictEqual(m[1], "lib/demo.ex");
+  assert.strictEqual(m[2], "10");
+
+  const testLoc = /^\s+((?:test|lib)\/[^:]+\.exs):(\d+)\s*$/;
+  const t = "     test/demo_test.exs:12".match(testLoc);
+  assert.ok(t);
+  assert.strictEqual(t[1], "test/demo_test.exs");
+  assert.strictEqual(t[2], "12");
+});
+
 // --- Live formatter smoke tests (optional if tools missing) ---
 
 function runStdin(command, args, input, cwd) {

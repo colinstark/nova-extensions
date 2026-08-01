@@ -121,6 +121,231 @@ function shouldReplaceBuffer(original, current, formatted) {
   return formatted !== original;
 }
 
+// --- Mix project detection / argv builders (tasks + commands) ---
+
+const MIX_MARKER_GROUPS = [["mix.exs"]];
+const FORMATTER_MARKER_GROUPS = [[".formatter.exs"], ["mix.exs"]];
+
+const TOOL_PATH_PARTS = [
+  "~/.local/bin",
+  "~/.local/share/mise/shims",
+  "~/.asdf/shims",
+  "/opt/homebrew/bin",
+  "/usr/local/bin",
+  "~/Library/Application Support/Nova/Tools/bin",
+  "/usr/bin",
+  "/bin",
+  "/usr/sbin",
+  "/sbin",
+];
+
+/**
+ * Resolve nearest Mix project root (directory containing mix.exs).
+ * Returns null when no mix.exs is found within the workspace bound.
+ */
+function resolveMixRoot(startDir, workspaceRoot, deps) {
+  if (!startDir && !workspaceRoot) {
+    return null;
+  }
+  const from = startDir || workspaceRoot;
+  const root = resolveProjectRoot(from, workspaceRoot, MIX_MARKER_GROUPS, deps);
+  if (!root) {
+    return null;
+  }
+  if (deps.pathExists(deps.join(root, "mix.exs"))) {
+    return root;
+  }
+  return null;
+}
+
+/**
+ * Nearest .formatter.exs (or null).
+ */
+function resolveFormatterPath(startDir, workspaceRoot, deps) {
+  if (!startDir && !workspaceRoot) {
+    return null;
+  }
+  const from = startDir || workspaceRoot;
+  const ancestors = [];
+  let current = from;
+  const bound = workspaceRoot || null;
+
+  while (current) {
+    if (bound && !isPathWithin(current, bound)) {
+      break;
+    }
+    ancestors.push(current);
+    if (bound && pathsEqual(current, bound)) {
+      break;
+    }
+    const parent = deps.dirname(current);
+    if (!parent || pathsEqual(parent, current)) {
+      break;
+    }
+    current = parent;
+  }
+
+  for (let i = 0; i < ancestors.length; i++) {
+    const candidate = deps.join(ancestors[i], ".formatter.exs");
+    if (deps.pathExists(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * Cheap Phoenix / Ecto capability flags. False negatives are fine.
+ * deps: { join, pathExists, readText? }
+ */
+function detectMixCapabilities(mixRoot, deps) {
+  const result = { phoenix: false, ecto: false };
+  if (!mixRoot) {
+    return result;
+  }
+
+  const mixExs = deps.join(mixRoot, "mix.exs");
+  let text = "";
+  if (typeof deps.readText === "function") {
+    try {
+      text = deps.readText(mixExs) || "";
+    } catch (error) {
+      text = "";
+    }
+  }
+
+  if (
+    /:phoenix\b/.test(text) ||
+    deps.pathExists(deps.join(mixRoot, "deps", "phoenix"))
+  ) {
+    result.phoenix = true;
+  }
+
+  if (
+    /:ecto(?:_sql)?\b/.test(text) ||
+    deps.pathExists(deps.join(mixRoot, "deps", "ecto")) ||
+    deps.pathExists(deps.join(mixRoot, "deps", "ecto_sql"))
+  ) {
+    result.ecto = true;
+  }
+
+  return result;
+}
+
+/**
+ * Relative path under mix root when possible; otherwise absolute.
+ */
+function relativeToMixRoot(filePath, mixRoot) {
+  if (!filePath || !mixRoot) {
+    return filePath || null;
+  }
+  if (pathsEqual(filePath, mixRoot)) {
+    return ".";
+  }
+  const prefix = mixRoot.endsWith("/") ? mixRoot : mixRoot + "/";
+  if (filePath.startsWith(prefix)) {
+    return filePath.slice(prefix.length);
+  }
+  return filePath;
+}
+
+/**
+ * mix test path:line argument (1-based line). Path relative to mix root when possible.
+ */
+function buildMixTestTarget(filePath, line, mixRoot) {
+  const rel = relativeToMixRoot(filePath, mixRoot);
+  if (!rel) {
+    return null;
+  }
+  if (line === null || line === undefined || line < 1) {
+    return rel;
+  }
+  return rel + ":" + String(line);
+}
+
+function lineNumberAtOffset(text, offset) {
+  if (!text || offset <= 0) {
+    return 1;
+  }
+  const clamped = Math.min(offset, text.length);
+  let line = 1;
+  for (let i = 0; i < clamped; i++) {
+    if (text.charCodeAt(i) === 10) {
+      line += 1;
+    }
+  }
+  return line;
+}
+
+function buildMixCompileArgs() {
+  return ["mix", "compile"];
+}
+
+function buildMixTestArgs(target) {
+  if (target) {
+    return ["mix", "test", target];
+  }
+  return ["mix", "test"];
+}
+
+function buildMixDepsGetArgs() {
+  return ["mix", "deps.get"];
+}
+
+function buildMixFormatCheckArgs() {
+  return ["mix", "format", "--check-formatted"];
+}
+
+function buildIexArgs() {
+  return ["iex", "-S", "mix"];
+}
+
+function buildIexPhoenixArgs() {
+  return ["iex", "-S", "mix", "phx.server"];
+}
+
+function buildPhxServerArgs() {
+  return ["mix", "phx.server"];
+}
+
+function buildObserverArgs() {
+  return ["elixir", "-S", "mix", "run", "--no-halt", "-e", ":observer.start()"];
+}
+
+function buildEctoCreateArgs() {
+  return ["mix", "ecto.create"];
+}
+
+function buildEctoMigrateArgs() {
+  return ["mix", "ecto.migrate"];
+}
+
+function buildEctoRollbackArgs() {
+  return ["mix", "ecto.rollback"];
+}
+
+/**
+ * Expand tool search PATH parts with expandFn (e.g. nova.path.expanduser).
+ * Appends existingPath if provided.
+ */
+function buildToolPath(expandFn, existingPath) {
+  const expand =
+    typeof expandFn === "function"
+      ? expandFn
+      : function (p) {
+          return p;
+        };
+  const parts = TOOL_PATH_PARTS.map(expand);
+  if (existingPath && typeof existingPath === "string" && existingPath.length) {
+    parts.push(existingPath);
+  }
+  return parts.join(":");
+}
+
+/** Issue-matcher identifiers declared in extension.json */
+const MATCHERS_COMPILE = ["elixir-mix-compile"];
+const MATCHERS_TEST = ["elixir-mix-test", "elixir-mix-compile"];
+
 module.exports = {
   SUPPORTED_SYNTAXES,
   PREFERENCE_KEY,
@@ -128,6 +353,11 @@ module.exports = {
   WORKSPACE_ENABLE,
   WORKSPACE_DISABLE,
   TIMEOUT_MS,
+  MIX_MARKER_GROUPS,
+  FORMATTER_MARKER_GROUPS,
+  TOOL_PATH_PARTS,
+  MATCHERS_COMPILE,
+  MATCHERS_TEST,
   isFormatEnabled,
   isSupportedDocument,
   resolveProjectRoot,
@@ -135,4 +365,22 @@ module.exports = {
   pathsEqual,
   buildMixFormatArgs,
   shouldReplaceBuffer,
+  resolveMixRoot,
+  resolveFormatterPath,
+  detectMixCapabilities,
+  relativeToMixRoot,
+  buildMixTestTarget,
+  lineNumberAtOffset,
+  buildMixCompileArgs,
+  buildMixTestArgs,
+  buildMixDepsGetArgs,
+  buildMixFormatCheckArgs,
+  buildIexArgs,
+  buildIexPhoenixArgs,
+  buildPhxServerArgs,
+  buildObserverArgs,
+  buildEctoCreateArgs,
+  buildEctoMigrateArgs,
+  buildEctoRollbackArgs,
+  buildToolPath,
 };

@@ -2,18 +2,19 @@
     "identifier": "stark.elixir",
     "name": "Elixir",
     "organization": "Stark",
-    "description": "Tree-sitter language support, rich offline completions, and optional mix format-on-save for Elixir, HEEx, and EEx.",
+    "description": "Tree-sitter language support, rich offline completions, Mix tasks/commands, and optional mix format-on-save for Elixir, HEEx, and EEx.",
     "version": "0.1.0",
     "bugs": "https://github.com/colinstark/nova-extensions/issues",
     "repository": "https://github.com/colinstark/nova-extensions",
     "license": "MIT",
-    "categories": ["languages", "completions"],
+    "categories": ["languages", "completions", "commands", "tasks"],
     "min_runtime": "14",
     "main": "main.js",
     "activationEvents": [
         "onLanguage:elixir",
         "onLanguage:heex",
-        "onLanguage:eex"
+        "onLanguage:eex",
+        "onWorkspaceContains:mix.exs"
     ],
     "entitlements": {
         "process": true,
@@ -41,5 +42,95 @@
             ],
             "default": "inherit"
         }
-    ]
+    ],
+    "commands": {
+        "editor": [
+            {
+                "title": "Test at Cursor",
+                "paletteTitle": "Elixir: Test at Cursor",
+                "command": "elixir.testAtCursor",
+                "when": "editorHasFocus && documentHasPath",
+                "filters": {
+                    "syntaxes": ["elixir"]
+                }
+            },
+            {
+                "title": "Test File",
+                "paletteTitle": "Elixir: Test File",
+                "command": "elixir.testFile",
+                "when": "editorHasFocus && documentHasPath",
+                "filters": {
+                    "syntaxes": ["elixir"]
+                }
+            }
+        ],
+        "extensions": [
+            {
+                "title": "Test Project",
+                "paletteTitle": "Elixir: Test Project",
+                "command": "elixir.testProject"
+            },
+            {
+                "separator": true
+            },
+            {
+                "title": "Start IEx",
+                "paletteTitle": "Elixir: Start IEx",
+                "command": "elixir.startIex"
+            },
+            {
+                "title": "Start IEx + Phoenix",
+                "paletteTitle": "Elixir: Start IEx + Phoenix",
+                "command": "elixir.startIexPhoenix"
+            },
+            {
+                "title": "Start Observer",
+                "paletteTitle": "Elixir: Start Observer",
+                "command": "elixir.startObserver"
+            },
+            {
+                "separator": true
+            },
+            {
+                "title": "Open mix.exs",
+                "paletteTitle": "Elixir: Open mix.exs",
+                "command": "elixir.openMixExs"
+            },
+            {
+                "title": "Open .formatter.exs",
+                "paletteTitle": "Elixir: Open .formatter.exs",
+                "command": "elixir.openFormatterExs"
+            }
+        ]
+    },
+    "issueMatchers": {
+        "elixir-mix-compile": {
+            "pattern": [
+                {
+                    "regexp": "^\\*\\* \\([^)]+\\) ([^:]+):(\\d+):\\s*(.+)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3,
+                    "severity": "error"
+                },
+                {
+                    "regexp": "^\\s*[└│]?─\\s*([^:]+):(\\d+)(?::(\\d+))?$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "message": 1,
+                    "severity": "error"
+                }
+            ]
+        },
+        "elixir-mix-test": {
+            "pattern": {
+                "regexp": "^\\s+((?:test|lib)/[^:]+\\.exs):(\\d+)\\s*$",
+                "file": 1,
+                "line": 2,
+                "message": 1,
+                "severity": "error"
+            }
+        }
+    }
 }
