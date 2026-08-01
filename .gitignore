@@ -6,3 +6,6 @@
 dist/
 registry/registry.json
 *.novaextension.zip
+erl_crash.dump
+.expert/
+

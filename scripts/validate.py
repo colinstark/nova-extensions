@@ -15,7 +15,12 @@ FORMAT_ON_SAVE_BUNDLES = {
     "Elixir.novaextension": {
         "preference_key": "elixir.format-on-save",
         "activation_languages": {"elixir", "heex", "eex"},
-        "required_scripts": ("main.js", "format-on-save.js", "core.js"),
+        "required_scripts": (
+            "main.js",
+            "format-on-save.js",
+            "core.js",
+            "expert-check.js",
+        ),
         "formatter_command": "mix",
     },
     "Go.novaextension": {

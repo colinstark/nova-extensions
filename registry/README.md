@@ -12,12 +12,39 @@ during acceptance testing.
 
 ## Status
 
-- Expert v0.1.8 uses official `darwin_arm64` and `darwin_amd64` release assets.
+- Expert v0.1.8 uses official `darwin_arm64` and `darwin_amd64` release assets
+  from **`expert-lsp/expert`** (not the old `elixir-lang/expert` path).
 - gopls v0.23.0 intentionally uses a `pkg:golang` candidate definition. Nova's
   public registry currently contains no Go package example. This entry is a
   local capability probe, not a publication-ready claim.
 - ELP 2026-06-10 uses official Apple Silicon and Intel macOS archives built
   against OTP 27.3. Use Homebrew or a custom server for another OTP build.
+
+## Expert install for Nova (recommended)
+
+Nova’s GUI process often has a minimal `PATH` (`/usr/bin:/bin` only). Enabling
+Expert in Languages without a discoverable binary leaves hover and project-wide
+completion dead while Tree-sitter still provides local symbols.
+
+From the monorepo root:
+
+```sh
+scripts/install-expert-for-nova.sh
+# if a previous engine build hung:
+EXPERT_CLEAN_ENGINE=1 scripts/install-expert-for-nova.sh
+```
+
+Then **Cmd-Q Nova** and reopen a Mix project. Custom Language Server fallback:
+
+```text
+path: ~/.local/bin/expert
+args: --stdio
+languages: elixir, heex, eex
+```
+
+Until the log shows `Engine initialized for project <name>`, Expert ignores
+hover/completion with `before engine … Ignoring` — that is expected, not a
+syntax-extension bug.
 
 If Nova 14 rejects the managed gopls package, install the pinned version:
 

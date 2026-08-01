@@ -95,7 +95,11 @@ scripts/validate.sh
 
 - [ ] `registry.json` imports from a local file.
 - [ ] Expert appears for Elixir/HEEx/EEx and installs the correct architecture.
-- [ ] Expert provides completion, hover, diagnostics, formatting, and definition.
+- [ ] After `scripts/install-expert-for-nova.sh` (or Custom LS with absolute
+  path), Expert starts when opening a Mix project; log reaches
+  `Engine initialized for project …` (not stuck on `before engine … Ignoring`).
+- [ ] Expert provides **project-wide** completion (symbols from other files),
+  hover, diagnostics, formatting, and definition — not only same-file symbols.
 - [ ] Expert can be disabled, re-enabled, and restarted.
 - [ ] Nova accepts the managed `pkg:golang` gopls definition, or the documented custom-server fallback is used.
 - [ ] gopls provides completion, hover, diagnostics, formatting, and definition.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Warn once on activate when the Expert binary is missing (hover and
+  project-wide completion need Expert; see README and
+  `scripts/install-expert-for-nova.sh`).
 - Add optional format on save with `mix format` (enabled by default; global
   preference plus per-workspace inherit/enable/disable override).
 - Add extensive offline Kernel, guard, type, standard-library, OTP, Phoenix,

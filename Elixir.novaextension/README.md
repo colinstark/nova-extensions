@@ -37,9 +37,34 @@ Mix; `mix` must already be on your `PATH`.
 
 Nova 14 can connect this syntax to
 [Expert](https://expert-lsp.org/), the official Elixir language server. Expert
-provides semantic completion, diagnostics, hover information, formatting, and
-code navigation. A locally testable registry draft is included in the source
-repository; the extension itself does not download or run language-server tools.
+provides **project-wide** completion, diagnostics, hover, formatting, and
+navigation. Offline completions in this extension only cover the current file
+plus a fixed catalog — they are not a substitute for Expert.
+
+The extension does **not** download or manage Expert. Use the local registry
+draft and/or:
+
+```sh
+scripts/install-expert-for-nova.sh
+```
+
+Then fully quit Nova (Cmd-Q) and reopen a Mix project (`mix.exs` as root).
+
+### Expert troubleshooting (hard-won)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Hover / cross-file completion empty; log says `before engine … Ignoring` | Project engine not finished (or stuck) | Wait for `Engine initialized for project …` in `.expert/expert.log`. If stuck: quit Nova, `pkill -f build_engine.exs`, `EXPERT_CLEAN_ENGINE=1 scripts/install-expert-for-nova.sh`, reopen |
+| Language settings show Expert on, but no log activity | Nova GUI PATH is often only `/usr/bin:/bin` — cannot find `expert` | Run the install script (puts Expert on GUI-visible paths) **or** Custom Language Server: absolute path to `expert`, args `--stdio` |
+| Watching `project/.expert/expert.log` stays old | Expert may log under the workspace cwd (e.g. monorepo parent) | Also check `~/Developer/nova/.expert/expert.log` if that is where Nova’s process cwd is |
+| Engine never builds | System `erl` wrapper broken when symlinked (common with mise) | Install script writes a direct `erlexec` wrapper; ensure `elixir`/`erl` work in a clean shell |
+
+Confirm Expert is alive:
+
+```sh
+tail -f .expert/expert.log
+# expect: Preparing engine → Engine available → Engine initialized for project <name>
+```
 
 ## Supported files
 

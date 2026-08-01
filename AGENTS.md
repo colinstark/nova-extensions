@@ -18,6 +18,9 @@ testing, packaging, or releases.
 - Format on save is optional and on by default. Elixir uses `mix format` on
   stdin; Go uses toolchain `gofmt` on stdin. Do not bundle formatters or open a
   shell with interpolated paths. Erlang stays runtime-free.
+- Expert (Elixir LSP) is **not** embedded in the extension. Install for Nova
+  with `scripts/install-expert-for-nova.sh` so GUI PATH and `erl` wrappers work.
+  Hover/cross-file completion need `Engine initialized` in `.expert/expert.log`.
 - Test with the language server disabled before testing it enabled.
 - Use a local Nova registry file for language-server work before considering an external registry contribution.
 - Never open a PR, publish an extension or registry, create a release, or enable unattended updates without explicit user authorization.

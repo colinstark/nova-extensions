@@ -6,7 +6,7 @@ licenses = ["Apache-2.0"]
 categories = ["LSP"]
 
 [source]
-id = "pkg:github/elixir-lang/expert@v0.1.8"
+id = "pkg:github/expert-lsp/expert@v0.1.8"
 
 [[source.asset]]
 target = "darwin_arm64"
