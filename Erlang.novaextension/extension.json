@@ -3,7 +3,7 @@
     "name": "Erlang",
     "organization": "Stark",
     "description": "Tree-sitter language support and rich offline completions for Erlang and OTP.",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "bugs": "https://github.com/colinstark/nova-extensions/issues",
     "repository": "https://github.com/colinstark/nova-extensions",
     "license": "MIT",

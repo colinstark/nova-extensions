@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3
 
 - Replace the extension icon.
 - Classify the `true` and `false` atoms as boolean values while leaving empty
