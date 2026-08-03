@@ -56,7 +56,10 @@
   reads a file per directory, and Nova's task provider is synchronous, so
   repeating it for every task-list build and every task run stalled the UI on a
   large module. Only the scan is cached; which main package Run targets is
-  still recomputed from the active editor each time.
+  still recomputed from the active editor each time. A `**/*.go` watcher drops
+  the cache as soon as a file is added, removed, or has its `package` clause
+  edited, so a newly created `cmd/<name>` is offered immediately; the TTL
+  remains as a backstop for builds without `nova.fs.watch`.
 - Fix every struct and interface appearing twice in the symbol list and Go to
   Symbol: an unconstrained `type_spec` rule matched them a second time on top
   of their own struct/interface rules.

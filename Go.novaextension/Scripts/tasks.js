@@ -64,8 +64,9 @@ function fsDeps() {
 const mainPackageCache = new Map();
 
 /**
- * Short enough that a newly added cmd/<name> appears without restarting Nova,
- * long enough that a burst of provideTasks calls costs one walk.
+ * Backstop only. The .go watcher below is what normally keeps the cache
+ * honest; this bounds the damage on a Nova build where `nova.fs.watch` is
+ * unavailable, so a newly added cmd/<name> still appears without a restart.
  */
 const MAIN_SCAN_TTL_MS = 10000;
 
@@ -229,12 +230,51 @@ class GoTaskAssistant {
   }
 }
 
+/**
+ * Drop the cached scan whenever a .go file is added, removed, or edited.
+ *
+ * reloadTasks only fires on a workspace-path change or a go.mod/go.work being
+ * opened — none of which happens when someone creates cmd/<name>/main.go, so
+ * without this a new binary stays invisible to Run until the TTL lapses.
+ * Editing a file's `package` clause changes main-package membership too, which
+ * is why this watches content rather than just creation.
+ *
+ * `nova.fs.watch` is treated as optional for the same reason
+ * `nova.workspace.reloadTasks` is: it is not present in every Nova 14 build,
+ * and its absence must degrade to the TTL rather than break activation. The
+ * handler only clears the Map — rescanning stays lazy, on the next use.
+ */
+function watchForMainPackageChanges() {
+  try {
+    if (nova.fs && typeof nova.fs.watch === "function") {
+      return nova.fs.watch("**/*.go", () => {
+        invalidateMainPackages();
+      });
+    }
+  } catch (error) {
+    console.error(
+      "Go: could not watch for main-package changes; " +
+        "falling back to the scan TTL.",
+      error
+    );
+  }
+  return null;
+}
+
 function registerTaskAssistant() {
+  const disposables = new CompositeDisposable();
   const assistant = new GoTaskAssistant();
-  return nova.assistants.registerTaskAssistant(assistant, {
-    identifier: ASSISTANT_ID,
-    name: "Go",
-  });
+  disposables.add(
+    nova.assistants.registerTaskAssistant(assistant, {
+      identifier: ASSISTANT_ID,
+      name: "Go",
+    })
+  );
+  const watcher = watchForMainPackageChanges();
+  if (watcher) {
+    disposables.add(watcher);
+  }
+  return disposables;
 }
 
 /**
