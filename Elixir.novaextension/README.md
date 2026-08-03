@@ -113,6 +113,16 @@ Focused tests need a saved on-disk file. Interactive shells (IEx, Observer)
 are nicer from the **Tasks** UI (stoppable report); palette commands stream to
 the Extension Console.
 
+## Clips
+
+One clip, `pipe`, inserts a `|>` step with the function name selected:
+
+```elixir
+|> fun()
+```
+
+Type `pipe` and press Tab, or find it in the Clips sidebar under **Elixir**.
+
 ## Semantic language features
 
 Nova 14 can connect this syntax to

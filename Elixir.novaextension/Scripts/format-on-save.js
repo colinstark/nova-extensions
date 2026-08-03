@@ -31,13 +31,17 @@ class FormatOnSave {
     this.disposables.add(disposable);
 
     // Release the per-editor listener when its tab closes, instead of letting
-    // the CompositeDisposable grow for the life of the workspace.
-    editor.onDidDestroy(() => {
+    // the CompositeDisposable grow for the life of the workspace. The destroy
+    // listener is itself tracked and removed, or closing tabs would simply
+    // trade one leaked entry per editor for another.
+    const destroyListener = editor.onDidDestroy(() => {
       this.saveListeners.delete(editor);
       this.runs.delete(editor);
       this.disposables.remove(disposable);
       disposable.dispose();
+      this.disposables.remove(destroyListener);
     });
+    this.disposables.add(destroyListener);
   }
 
   isEnabled() {

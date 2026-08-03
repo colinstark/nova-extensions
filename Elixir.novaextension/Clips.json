@@ -1,0 +1,16 @@
+{
+  "clips": [
+    {
+      "name": "Elixir",
+      "children": [
+        {
+          "name": "Pipe",
+          "trigger": "pipe",
+          "scope": "editor",
+          "syntax": "elixir",
+          "content": "|> ${1:fun}($0)"
+        }
+      ]
+    }
+  ]
+}

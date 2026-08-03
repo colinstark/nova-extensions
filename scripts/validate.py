@@ -500,9 +500,55 @@ def validate_registry() -> None:
             error(f"{registry}: {exc}")
 
 
+def validate_clips(bundle: pathlib.Path) -> None:
+    """Clips.json is optional, but a malformed one is silently ignored by Nova.
+
+    Nova's own validator does not inspect it, so a typo'd key costs the whole
+    clip set with no error anywhere. Check the shape here instead.
+    """
+    clips_path = bundle / "Clips.json"
+    if not clips_path.exists():
+        return
+
+    try:
+        data = json.loads(clips_path.read_text())
+    except json.JSONDecodeError as exc:
+        error(f"{clips_path}: invalid JSON ({exc})")
+        return
+
+    if not isinstance(data, dict) or not isinstance(data.get("clips"), list):
+        error(f"{clips_path}: must be an object with a 'clips' array")
+        return
+
+    def check(entries: list, path: str) -> None:
+        for index, entry in enumerate(entries):
+            where = f"{path}[{index}]"
+            if not isinstance(entry, dict):
+                error(f"{clips_path}: {where} must be an object")
+                continue
+            if not entry.get("name"):
+                error(f"{clips_path}: {where} needs a name")
+            children = entry.get("children")
+            if children is not None:
+                if not isinstance(children, list):
+                    error(f"{clips_path}: {where} children must be an array")
+                else:
+                    check(children, f"{where}.children")
+                continue
+            if not entry.get("content"):
+                error(f"{clips_path}: {where} needs content")
+            # A clip with no syntax applies everywhere, which is never what a
+            # language extension wants.
+            if not entry.get("syntax"):
+                error(f"{clips_path}: {where} needs a syntax")
+
+    check(data["clips"], "clips")
+
+
 def validate_bundle(bundle: pathlib.Path) -> None:
     validate_manifest(bundle)
     validate_xml(bundle)
+    validate_clips(bundle)
     for required in (
         "README.md",
         "CHANGELOG.md",

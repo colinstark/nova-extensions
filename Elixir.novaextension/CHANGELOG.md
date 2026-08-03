@@ -28,6 +28,9 @@
   list is built, so umbrella apps no longer run tasks against whichever app
   happened to be focused first. Nova provides no reliable way to rebuild the
   task list on editor changes, so the cwd is resolved late instead.
+- Add a `pipe` clip that inserts a `|>` step.
+- Release each editor's tab-close listener along with its save listener,
+  instead of retaining one per editor for the life of the workspace.
 - Terminate IEx, Phoenix, and Observer processes on deactivate, and stop
   retaining their output indefinitely.
 - Attach the compile issue matchers to the IEx, Phoenix, and Observer tasks.
