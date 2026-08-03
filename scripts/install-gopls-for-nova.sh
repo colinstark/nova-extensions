@@ -70,6 +70,15 @@ echo "==> gopls $("${LOCAL_BIN}/gopls" version 2>/dev/null | head -1 || echo "(v
 # launchctl setenv PATH applies to every GUI app launched afterwards, so this
 # EXTENDS whatever is already set rather than replacing it. Overwriting it
 # would silently strip entries other tools installed.
+#
+# The version-manager shim directories belong in this PATH even though a shim
+# must never be COPIED into a GUI-visible location (see install-expert-for-nova
+# .sh). The two are different problems: a copied shim is severed from the
+# manager that gives it meaning, whereas a shim reached through its own
+# directory still resolves normally, because it symlinks to an absolute mise or
+# asdf path. Leaving the shims out is what made this script insufficient on a
+# machine whose only Go toolchain is version-managed: gopls would be installed
+# and on PATH, and would still fail with "go command required, not found".
 dedupe_path() {
   awk -v RS=: -v ORS= '
     $0 != "" && !seen[$0]++ { printf "%s%s", (n++ ? ":" : ""), $0 }
@@ -80,7 +89,7 @@ if command -v launchctl >/dev/null 2>&1; then
   EXISTING_GUI_PATH="$(launchctl getenv PATH 2>/dev/null || true)"
   GUI_PATH="$(
     printf '%s' \
-      "${LOCAL_BIN}:${INSTALL_DIR}:${EXISTING_GUI_PATH:+${EXISTING_GUI_PATH}:}${BREW_BIN}:/usr/local/bin:/usr/local/go/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+      "${LOCAL_BIN}:${INSTALL_DIR}:${EXISTING_GUI_PATH:+${EXISTING_GUI_PATH}:}${MISE_SHIMS}:${HOME}/.asdf/shims:${BREW_BIN}:/usr/local/bin:/usr/local/go/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
       | dedupe_path
   )"
   launchctl setenv PATH "$GUI_PATH" || true
@@ -102,9 +111,26 @@ Next steps:
   3. Open any .go file; hover and go-to-definition should work once gopls has
      indexed the module.
 
-Fallback (bypasses PATH entirely):
+Note: gopls does not merely need to BE on PATH — it shells out to \`go\`. Given
+a PATH with no Go toolchain it starts, loads zero workspace folders, and logs
+"go command required, not found" while otherwise looking healthy. An absolute
+path to the gopls binary therefore does NOT sidestep the PATH problem.
+
+Fallback, if you would rather not change the PATH every GUI app inherits:
+wrap gopls in a launcher that sets its own PATH, and point Nova at the wrapper.
+
+Paste this as-is; the WRAPPER terminator has to stay at column 0.
+
+cat > ${LOCAL_BIN}/gopls-nova <<'WRAPPER'
+#!/bin/sh
+export PATH="\$HOME/.local/share/mise/shims:\$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/local/go/bin:\$PATH"
+exec "\$HOME/.local/bin/gopls" "\$@"
+WRAPPER
+chmod +x ${LOCAL_BIN}/gopls-nova
+
+Then set:
   Custom Language Server
-    path: ${LOCAL_BIN}/gopls
+    path: ${LOCAL_BIN}/gopls-nova
     args: (none)
     languages: go
 

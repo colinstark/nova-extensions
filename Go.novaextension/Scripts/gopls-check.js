@@ -173,7 +173,11 @@ async function checkGoplsReadiness() {
     console.log(`Go extension: gopls available at ${found}`);
     console.log(
       "If Nova's registry is not launching gopls, set a Custom Language " +
-        "Server to that absolute path with no arguments."
+        "Server to that absolute path with no arguments. Note that gopls " +
+        "also shells out to `go`: given a PATH with no Go toolchain it " +
+        "starts, loads no workspace folders, and logs \"go command " +
+        "required, not found\" instead of failing outright. An absolute " +
+        "path locates gopls; it does not let gopls locate go."
     );
     return;
   }

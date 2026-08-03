@@ -31,6 +31,15 @@
   positionally: an unset GOBIN — the default — prints a blank first line, and
   collapsing it shifted GOPATH into GOBIN's slot, so the fallback probed
   `$GOPATH/gopls` and never the real `$GOPATH/bin/gopls`.
+- Correct the advice that pointing Nova at an absolute gopls path "bypasses
+  PATH entirely". It does not: gopls shells out to `go`, so on a PATH with no
+  toolchain it starts, loads zero workspace folders, and logs "go command
+  required, not found" rather than failing outright. The install script's
+  launchd `PATH` now includes the mise and asdf shim directories, without
+  which the script left gopls installed and still unable to reach `go` on a
+  machine whose only toolchain is version-managed. A PATH-setting wrapper is
+  documented as the alternative for anyone unwilling to change the PATH every
+  GUI app inherits.
 - Add `scripts/install-gopls-for-nova.sh`, which installs gopls, copies it
   where Nova's GUI process can see it, and extends the launchd PATH. It
   redirects the install to `$GOPATH/bin` when GOBIN points inside a

@@ -61,8 +61,49 @@ GOPLS_FORCE_INSTALL=1 scripts/install-gopls-for-nova.sh
 ```
 
 That redirects a managed-toolchain `GOBIN` to `$GOPATH/bin`, copies gopls into
-`~/.local/bin` and Nova's `Tools/bin`, and extends the launchd `PATH`. Then
+`~/.local/bin` and Nova's `Tools/bin`, and extends the launchd `PATH` — mise
+and asdf shim directories included, because gopls needs to reach `go`. Then
 **Cmd-Q Nova** and reopen a Go module.
+
+### gopls needs the Go toolchain, not just its own binary
+
+gopls shells out to `go`. Started with a PATH that has no toolchain, it comes
+up, loads zero workspace folders, and logs:
+
+```
+failed to load view: err: go command required, not found:
+  exec: "go": executable file not found in $PATH
+```
+
+Nothing crashes, so this reads as "gopls is running but useless". Pointing a
+Custom Language Server at an absolute gopls path does **not** avoid this —
+absolute paths solve finding gopls, not gopls finding `go`.
+
+If you would rather not extend the PATH that every GUI app inherits, wrap
+gopls instead and point Nova at the wrapper:
+
+```sh
+cat > ~/.local/bin/gopls-nova <<'WRAPPER'
+#!/bin/sh
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/local/go/bin:$PATH"
+exec "$HOME/.local/bin/gopls" "$@"
+WRAPPER
+chmod +x ~/.local/bin/gopls-nova
+```
+
+Then add it as a Custom Language Server for the `go` syntax with that absolute
+path and no arguments. Scoped to Nova, no global state, removed by deleting
+the file.
+
+Under mise, gopls can also be installed without `go install`:
+
+```sh
+mise use -g go:golang.org/x/tools/gopls@latest
+```
+
+Note that the mise shim at `~/.local/share/mise/shims/gopls` works when
+invoked through its own directory — it symlinks to an absolute `mise` — but
+must never be *copied* elsewhere, which severs it from the manager.
 
 If Nova 14 rejects the managed gopls package, install the pinned version by
 hand:
@@ -71,8 +112,8 @@ hand:
 go install golang.org/x/tools/gopls@v0.23.0
 ```
 
-Then add gopls as a Custom Language Server for the `go` syntax with command
-`gopls` and no arguments. Do not redistribute a locally built gopls binary.
+Then add gopls as a Custom Language Server for the `go` syntax. Do not
+redistribute a locally built gopls binary.
 
 ELP can instead be installed with:
 
