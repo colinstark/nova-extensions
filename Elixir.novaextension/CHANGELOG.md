@@ -1,7 +1,41 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- Fix format on save spawning `mix` without an explicit `PATH`. Nova's GUI
+  environment is `/usr/bin:/bin:/usr/sbin:/sbin`, so mise, asdf and Homebrew
+  installs were invisible and saving reported "mix was not found" even though
+  the Tasks sidebar worked. Tasks, commands, and format on save now share one
+  environment (`Scripts/env.js`), which also carries `HOME` and the Mix/Hex
+  variables through so Mix keeps finding `~/.mix` and `~/.hex`.
+- Fix `mix format` output corrupting the buffer. With `plugins:` in
+  `.formatter.exs` — every Phoenix project — a cold `mix format -` prints
+  `==> dep` / `Compiling 1 file (.ex)` to stdout ahead of the formatted source,
+  and those lines were written into the file. Formatting now runs under
+  `MIX_QUIET=1`, and any remaining Mix progress output is refused rather than
+  saved.
+- Rewrite the Mix issue matchers against real Elixir 1.15+ output. Diagnostics
+  are emitted as a block ending in `└─ file:line:col:`, which the previous
+  patterns never matched, so compile errors produced no clickable issues.
+  Issues also no longer use the file path as their message.
+- Replace only the region a format actually changed, instead of the whole
+  document: the caret keeps its place, and an undone format no longer discards
+  the entire buffer in one step.
+- Raise the format timeout to 15s. `mix format` has to boot the BEAM and load
+  the project, which regularly exceeded the previous 4s on the first save
+  after `deps.get` or `mix clean`.
+- Resolve each task's Mix project when the task runs rather than when the task
+  list is built, so umbrella apps no longer run tasks against whichever app
+  happened to be focused first. Nova provides no reliable way to rebuild the
+  task list on editor changes, so the cwd is resolved late instead.
+- Terminate IEx, Phoenix, and Observer processes on deactivate, and stop
+  retaining their output indefinitely.
+- Attach the compile issue matchers to the IEx, Phoenix, and Observer tasks.
+  They compile the project on boot and print the same diagnostics `mix compile`
+  does, so an identical error used to be clickable from Build and silent from
+  Run.
+- Refuse a second concurrent launch of the same palette command, and terminate
+  running command processes — not just the persistent ones — on deactivate.
 - Add Mix task assistant (compile, test, deps, format check, IEx, Observer,
   Phoenix/Ecto when detected) and command-palette actions (test at
   cursor/file/project, start IEx/Observer, open mix.exs / .formatter.exs).

@@ -11,7 +11,13 @@ const WORKSPACE_INHERIT = "inherit";
 const WORKSPACE_ENABLE = "enable";
 const WORKSPACE_DISABLE = "disable";
 
-const TIMEOUT_MS = 4000;
+/**
+ * Format-on-save timeout. `mix format` boots the BEAM and, when
+ * `.formatter.exs` declares `plugins:` or `import_deps:`, loads (and possibly
+ * compiles) the project first. 4s was not enough for the first save after a
+ * `deps.get` or `mix clean`.
+ */
+const TIMEOUT_MS = 15000;
 
 function isFormatEnabled(workspaceValue, globalValue) {
   if (workspaceValue === WORKSPACE_ENABLE) {
@@ -121,6 +127,78 @@ function shouldReplaceBuffer(original, current, formatted) {
   return formatted !== original;
 }
 
+function isHighSurrogate(code) {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+function isLowSurrogate(code) {
+  return code >= 0xdc00 && code <= 0xdfff;
+}
+
+/**
+ * Narrow a whole-document rewrite to the region that actually changed, as
+ * {start, end, text} in UTF-16 offsets against `original`.
+ *
+ * Replacing the entire buffer makes Nova rebuild every marker, produces a
+ * single all-or-nothing undo entry, and drops the caret wherever the raw
+ * offset happens to land after a reflow. A minimal edit lets Nova adjust
+ * selections itself. Returns null when nothing changed.
+ */
+function computeReplacement(original, formatted) {
+  if (formatted === null || formatted === undefined || formatted === original) {
+    return null;
+  }
+
+  const limit = Math.min(original.length, formatted.length);
+
+  let prefix = 0;
+  while (prefix < limit && original.charCodeAt(prefix) === formatted.charCodeAt(prefix)) {
+    prefix += 1;
+  }
+  // Never split a surrogate pair: back off to the start of the character.
+  if (prefix > 0 && isHighSurrogate(original.charCodeAt(prefix - 1))) {
+    prefix -= 1;
+  }
+
+  const maxSuffix = limit - prefix;
+  let suffix = 0;
+  while (
+    suffix < maxSuffix &&
+    original.charCodeAt(original.length - 1 - suffix) ===
+      formatted.charCodeAt(formatted.length - 1 - suffix)
+  ) {
+    suffix += 1;
+  }
+  if (suffix > 0 && isLowSurrogate(original.charCodeAt(original.length - suffix))) {
+    suffix -= 1;
+  }
+
+  return {
+    start: prefix,
+    end: original.length - suffix,
+    text: formatted.slice(prefix, formatted.length - suffix),
+  };
+}
+
+/**
+ * Map a caret offset across a minimal replacement. Before the edit it is
+ * unchanged; after it, shift by the length delta; inside it, clamp to the end
+ * of the replaced region.
+ */
+function mapOffsetThroughReplacement(offset, replacement) {
+  if (!replacement) {
+    return offset;
+  }
+  if (offset <= replacement.start) {
+    return offset;
+  }
+  const newEnd = replacement.start + replacement.text.length;
+  if (offset >= replacement.end) {
+    return offset + (newEnd - replacement.end);
+  }
+  return newEnd;
+}
+
 // --- Mix project detection / argv builders (tasks + commands) ---
 
 const MIX_MARKER_GROUPS = [["mix.exs"]];
@@ -133,11 +211,42 @@ const TOOL_PATH_PARTS = [
   "/opt/homebrew/bin",
   "/usr/local/bin",
   "~/Library/Application Support/Nova/Tools/bin",
+  "~/.mix/escripts",
   "/usr/bin",
   "/bin",
   "/usr/sbin",
   "/sbin",
 ];
+
+/**
+ * `mix format -` writes the formatted file to stdout, but Mix also writes its
+ * own progress lines there ("==> dep", "Compiling 1 file (.ex)", "Generated
+ * app") whenever it has to load or compile the project — which any
+ * `.formatter.exs` with `plugins:` forces. Those lines would land in the user's
+ * buffer. MIX_QUIET suppresses them; looksLikeMixNoise below is the backstop.
+ */
+const FORMAT_ENV_EXTRA = { MIX_QUIET: "1" };
+
+const MIX_NOISE_LINE =
+  /^(?:==> [\w.-]+|Compiling \d+ files? \(\.exs?\)|Generated [\w.-]+ app|Resolving Hex dependencies|Dependency resolution completed|\* Getting [\w.-]+)$/;
+
+/**
+ * True when formatter output opens with a Mix progress line that the original
+ * buffer did not already start with. HEEx and EEx are markup, so such a line
+ * can legitimately be file content — comparing against the original keeps us
+ * from discarding a real format just because the file looks like Mix output.
+ */
+function looksLikeMixNoise(formatted, original) {
+  if (!formatted) {
+    return false;
+  }
+  const first = formatted.split("\n", 1)[0];
+  if (!MIX_NOISE_LINE.test(first)) {
+    return false;
+  }
+  const originalFirst = original ? original.split("\n", 1)[0] : "";
+  return first !== originalFirst;
+}
 
 /**
  * Resolve nearest Mix project root (directory containing mix.exs).
@@ -343,8 +452,12 @@ function buildToolPath(expandFn, existingPath) {
 }
 
 /** Issue-matcher identifiers declared in extension.json */
-const MATCHERS_COMPILE = ["elixir-mix-compile"];
-const MATCHERS_TEST = ["elixir-mix-test", "elixir-mix-compile"];
+const MATCHERS_COMPILE = ["elixir-mix-compile", "elixir-mix-error"];
+const MATCHERS_TEST = [
+  "elixir-mix-test",
+  "elixir-mix-compile",
+  "elixir-mix-error",
+];
 
 module.exports = {
   SUPPORTED_SYNTAXES,
@@ -356,6 +469,7 @@ module.exports = {
   MIX_MARKER_GROUPS,
   FORMATTER_MARKER_GROUPS,
   TOOL_PATH_PARTS,
+  FORMAT_ENV_EXTRA,
   MATCHERS_COMPILE,
   MATCHERS_TEST,
   isFormatEnabled,
@@ -365,6 +479,9 @@ module.exports = {
   pathsEqual,
   buildMixFormatArgs,
   shouldReplaceBuffer,
+  looksLikeMixNoise,
+  computeReplacement,
+  mapOffsetThroughReplacement,
   resolveMixRoot,
   resolveFormatterPath,
   detectMixCapabilities,

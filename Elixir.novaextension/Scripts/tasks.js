@@ -4,6 +4,7 @@
  */
 
 const core = require("./core.js");
+const { toolEnv } = require("./env.js");
 
 const ASSISTANT_ID = "elixir.mix";
 
@@ -34,20 +35,6 @@ function fsDeps() {
     dirname: (p) => nova.path.dirname(p),
     pathExists,
     readText,
-  };
-}
-
-function toolEnv() {
-  let existing = null;
-  try {
-    if (typeof nova.environment !== "undefined" && nova.environment) {
-      existing = nova.environment.PATH || nova.environment.path || null;
-    }
-  } catch (error) {
-    // ignore
-  }
-  return {
-    PATH: core.buildToolPath((p) => nova.path.expanduser(p), existing),
   };
 }
 
@@ -85,13 +72,22 @@ function processAction(args, cwd, matchers) {
   });
 }
 
-function resolvable(kind, cwd) {
-  return new TaskResolvableAction({ data: { kind, cwd } });
+/**
+ * Tasks carry only their kind, never a baked-in cwd.
+ *
+ * The Mix root is resolved in resolveTaskAction instead, i.e. at run time, so
+ * a task launched while an umbrella's `apps/b` is focused runs against `apps/b`
+ * even though the task list was built while `apps/a` was open. Nova offers no
+ * way to force the task list to be rebuilt on editor changes, so resolving
+ * late is what keeps the cwd honest.
+ */
+function resolvable(kind) {
+  return new TaskResolvableAction({ data: { kind } });
 }
 
-function runOnlyTask(name, kind, cwd) {
+function runOnlyTask(name, kind) {
   const task = new Task(name);
-  task.setAction(Task.Run, resolvable(kind, cwd));
+  task.setAction(Task.Run, resolvable(kind));
   return task;
 }
 
@@ -103,16 +99,33 @@ function kindToArgs(kind) {
       return { args: core.buildMixTestArgs(), matchers: core.MATCHERS_TEST };
     case "deps-get":
       return { args: core.buildMixDepsGetArgs(), matchers: [] };
+    // Deliberately matcher-less. `mix format --check-formatted` prints the
+    // offending paths on their own lines — ANSI-coloured even off a TTY — and
+    // the line numbers only in the diff body underneath, so file and line
+    // cannot be captured by any single-line pattern. Associating them needs
+    // Nova's multiline matcher form, whose semantics are unverified here.
+    // Read the Extension Console for this one; do not add a matcher that
+    // reports every unformatted file at line 1.
     case "format-check":
       return { args: core.buildMixFormatCheckArgs(), matchers: [] };
+    // IEx, Phoenix, and Observer all compile the project on boot and print the
+    // same diagnostics `mix compile` does, so they get the compile matchers
+    // too — otherwise an identical error is clickable from Build and silent
+    // from Run.
     case "iex":
-      return { args: core.buildIexArgs(), matchers: [] };
+      return { args: core.buildIexArgs(), matchers: core.MATCHERS_COMPILE };
     case "iex-phoenix":
-      return { args: core.buildIexPhoenixArgs(), matchers: [] };
+      return {
+        args: core.buildIexPhoenixArgs(),
+        matchers: core.MATCHERS_COMPILE,
+      };
     case "phx-server":
-      return { args: core.buildPhxServerArgs(), matchers: [] };
+      return {
+        args: core.buildPhxServerArgs(),
+        matchers: core.MATCHERS_COMPILE,
+      };
     case "observer":
-      return { args: core.buildObserverArgs(), matchers: [] };
+      return { args: core.buildObserverArgs(), matchers: core.MATCHERS_COMPILE };
     case "ecto-create":
       return { args: core.buildEctoCreateArgs(), matchers: core.MATCHERS_COMPILE };
     case "ecto-migrate":
@@ -132,31 +145,30 @@ class MixTaskAssistant {
     }
 
     const tasks = [];
-    const cwd = ctx.root;
 
     // Composite Mix: Build always; Run = IEx-attached Phoenix when detected.
     const mix = new Task("Mix");
-    mix.setAction(Task.Build, resolvable("compile", cwd));
+    mix.setAction(Task.Build, resolvable("compile"));
     if (ctx.phoenix) {
-      mix.setAction(Task.Run, resolvable("iex-phoenix", cwd));
+      mix.setAction(Task.Run, resolvable("iex-phoenix"));
       mix.buildBeforeRunning = true;
     }
     tasks.push(mix);
 
-    tasks.push(runOnlyTask("IEx", "iex", cwd));
+    tasks.push(runOnlyTask("IEx", "iex"));
     if (ctx.phoenix) {
-      tasks.push(runOnlyTask("IEx + Phoenix", "iex-phoenix", cwd));
-      tasks.push(runOnlyTask("Phoenix Server", "phx-server", cwd));
+      tasks.push(runOnlyTask("IEx + Phoenix", "iex-phoenix"));
+      tasks.push(runOnlyTask("Phoenix Server", "phx-server"));
     }
-    tasks.push(runOnlyTask("Observer", "observer", cwd));
-    tasks.push(runOnlyTask("Mix Test", "test", cwd));
-    tasks.push(runOnlyTask("Mix Deps Get", "deps-get", cwd));
-    tasks.push(runOnlyTask("Mix Format Check", "format-check", cwd));
+    tasks.push(runOnlyTask("Observer", "observer"));
+    tasks.push(runOnlyTask("Mix Test", "test"));
+    tasks.push(runOnlyTask("Mix Deps Get", "deps-get"));
+    tasks.push(runOnlyTask("Mix Format Check", "format-check"));
 
     if (ctx.ecto) {
-      tasks.push(runOnlyTask("Ecto Create", "ecto-create", cwd));
-      tasks.push(runOnlyTask("Ecto Migrate", "ecto-migrate", cwd));
-      tasks.push(runOnlyTask("Ecto Rollback", "ecto-rollback", cwd));
+      tasks.push(runOnlyTask("Ecto Create", "ecto-create"));
+      tasks.push(runOnlyTask("Ecto Migrate", "ecto-migrate"));
+      tasks.push(runOnlyTask("Ecto Rollback", "ecto-rollback"));
     }
 
     return tasks;
@@ -164,14 +176,20 @@ class MixTaskAssistant {
 
   resolveTaskAction(context) {
     const data = context && context.data;
-    if (!data || !data.kind || !data.cwd) {
+    if (!data || !data.kind) {
       return null;
     }
     const mapped = kindToArgs(data.kind);
     if (!mapped) {
       return null;
     }
-    return processAction(mapped.args, data.cwd, mapped.matchers);
+    // Resolve the Mix root now, not when the task list was built.
+    const ctx = resolveContext();
+    const cwd = (ctx && ctx.root) || data.cwd || null;
+    if (!cwd) {
+      return null;
+    }
+    return processAction(mapped.args, cwd, mapped.matchers);
   }
 }
 
@@ -184,9 +202,16 @@ function registerTaskAssistant() {
   return disposable;
 }
 
+/**
+ * Best-effort task list refresh. `nova.workspace.reloadTasks` is absent from
+ * some Nova 14 builds, so this may be a no-op; task actions resolve their own
+ * cwd at run time precisely so correctness does not depend on it.
+ */
 function reloadTasks() {
   try {
-    nova.workspace.reloadTasks(ASSISTANT_ID);
+    if (typeof nova.workspace.reloadTasks === "function") {
+      nova.workspace.reloadTasks(ASSISTANT_ID);
+    }
   } catch (error) {
     // ignore if not registered yet
   }
@@ -199,5 +224,4 @@ module.exports = {
   reloadTasks,
   resolveContext,
   kindToArgs,
-  toolEnv,
 };

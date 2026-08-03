@@ -4,7 +4,8 @@
  */
 
 const core = require("./core.js");
-const { toolEnv, resolveContext } = require("./tasks.js");
+const { toolEnv } = require("./env.js");
+const { resolveContext } = require("./tasks.js");
 
 function notify(id, title, body) {
   const request = new NotificationRequest(id);
@@ -73,9 +74,44 @@ function mixRootFor(editor) {
   );
 }
 
+/** Lines of output retained for failure notifications. */
+const TAIL_LINES = 50;
+
+/**
+ * Bounded line buffer. Command output is only ever used for the last few lines
+ * of a failure notification, so keeping the whole stream would grow without
+ * limit — unacceptable for a long `mix test`, and unbounded for an IEx session
+ * that stays up for hours.
+ */
+function createTail(limit) {
+  const lines = [];
+  return {
+    push(chunk) {
+      lines.push(chunk.replace(/\n$/, ""));
+      if (lines.length > limit) {
+        lines.splice(0, lines.length - limit);
+      }
+    },
+    text() {
+      return lines.join("\n");
+    },
+  };
+}
+
+/**
+ * Every process started by a palette command. Persistent ones (IEx, Phoenix,
+ * Observer) and awaited ones (mix test) alike are retained so deactivate can
+ * terminate them instead of orphaning a BEAM node or a running test suite.
+ */
+const persistentProcesses = new Set();
+
+/** Titles currently executing, so a command cannot be double-launched. */
+const inFlight = new Set();
+
 /**
  * Run /usr/bin/env with discrete args; stream output to Extension Console.
- * Returns a Promise resolving to { status, stdout, stderr }.
+ * Returns a Promise resolving to { status, stdout, stderr } when waiting, or
+ * to { process } as soon as a non-waiting process has started.
  */
 function runProcess(args, cwd, options) {
   const wait = !options || options.wait !== false;
@@ -93,34 +129,61 @@ function runProcess(args, cwd, options) {
       return;
     }
 
-    let stdout = "";
-    let stderr = "";
+    const stdout = createTail(wait ? TAIL_LINES : 0);
+    const stderr = createTail(wait ? TAIL_LINES : 0);
     process.onStdout((line) => {
-      stdout += line;
+      stdout.push(line);
       console.log(line.replace(/\n$/, ""));
     });
     process.onStderr((line) => {
-      stderr += line;
+      stderr.push(line);
       console.error(line.replace(/\n$/, ""));
     });
     process.onDidExit((status) => {
-      resolve({ status, stdout, stderr });
+      persistentProcesses.delete(process);
+      if (wait) {
+        resolve({ status, stdout: stdout.text(), stderr: stderr.text() });
+      }
     });
+
+    persistentProcesses.add(process);
 
     try {
       process.start();
     } catch (error) {
+      persistentProcesses.delete(process);
       reject(error);
       return;
     }
 
     if (!wait) {
-      resolve({ status: null, stdout: "", stderr: "", process });
+      resolve({ process });
     }
   });
 }
 
+/** Terminate anything still running. Called from deactivate. */
+function disposeProcesses() {
+  for (const process of persistentProcesses) {
+    try {
+      process.terminate();
+    } catch (error) {
+      // ignore
+    }
+  }
+  persistentProcesses.clear();
+  inFlight.clear();
+}
+
 async function runMixAndNotify(title, args, cwd) {
+  // Palette commands have no stop button, so a second launch would leave two
+  // `mix test` runs interleaving output with no way to tell them apart.
+  if (inFlight.has(title)) {
+    warn(`${title} is already running.`);
+    return;
+  }
+  inFlight.add(title);
+
   console.log(`Elixir: ${title}: /usr/bin/env ${args.join(" ")} (cwd=${cwd})`);
   try {
     const result = await runProcess(args, cwd, { wait: true });
@@ -138,6 +201,8 @@ async function runMixAndNotify(title, args, cwd) {
     const message = error && error.message ? error.message : String(error);
     console.error(`Elixir: ${title} failed to start: ${message}`);
     notify("elixir-command-fail", title, `Could not start: ${message}`);
+  } finally {
+    inFlight.delete(title);
   }
 }
 
@@ -283,6 +348,7 @@ function registerCommands() {
 
 module.exports = {
   registerCommands,
+  disposeProcesses,
   testAtCursor,
   testFile,
   testProject,

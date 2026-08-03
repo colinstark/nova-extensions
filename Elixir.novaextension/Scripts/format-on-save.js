@@ -1,4 +1,5 @@
 const core = require("./core.js");
+const { formatEnv } = require("./env.js");
 
 const MARKER_GROUPS = [[".formatter.exs"], ["mix.exs"]];
 
@@ -28,6 +29,15 @@ class FormatOnSave {
     const disposable = editor.onWillSave(this.editorWillSave.bind(this));
     this.saveListeners.set(editor, disposable);
     this.disposables.add(disposable);
+
+    // Release the per-editor listener when its tab closes, instead of letting
+    // the CompositeDisposable grow for the life of the workspace.
+    editor.onDidDestroy(() => {
+      this.saveListeners.delete(editor);
+      this.runs.delete(editor);
+      this.disposables.remove(disposable);
+      disposable.dispose();
+    });
   }
 
   isEnabled() {
@@ -108,6 +118,17 @@ class FormatOnSave {
       return;
     }
 
+    // Backstop for Mix progress output leaking onto stdout. MIX_QUIET should
+    // prevent this; if it ever gets through, refuse the edit rather than write
+    // "==> dep / Compiling 1 file (.ex)" into the user's file.
+    if (core.looksLikeMixNoise(formatted, original)) {
+      const err = new Error(
+        "mix format stdout contained Mix progress output; refusing to rewrite the buffer"
+      );
+      err.code = "noise";
+      throw err;
+    }
+
     const current = editor.getTextInRange(new Range(0, editor.document.length));
     if (!core.shouldReplaceBuffer(original, current, formatted)) {
       if (formatted === original) {
@@ -116,11 +137,20 @@ class FormatOnSave {
       return;
     }
 
-    const cursorEnd = editor.selectedRange.end;
+    const replacement = core.computeReplacement(original, formatted);
+    if (!replacement) {
+      this.clearWarning();
+      return;
+    }
+
+    const cursor = editor.selectedRange.end;
     await editor.edit((edit) => {
-      edit.replace(new Range(0, editor.document.length), formatted);
+      edit.replace(new Range(replacement.start, replacement.end), replacement.text);
     });
-    const position = Math.min(cursorEnd, editor.document.length);
+    const position = Math.min(
+      core.mapOffsetThroughReplacement(cursor, replacement),
+      editor.document.length
+    );
     editor.selectedRanges = [new Range(position, position)];
     this.clearWarning();
   }
@@ -137,6 +167,7 @@ class FormatOnSave {
         process = new Process("/usr/bin/env", {
           args: args,
           cwd: cwd || undefined,
+          env: formatEnv(),
           stdio: ["pipe", "pipe", "pipe"],
         });
       } catch (error) {
@@ -260,7 +291,11 @@ class FormatOnSave {
     if (error && error.code === "timeout") {
       userMessage = "mix format timed out; saved without formatting.";
     } else if (error && error.code === "not-found") {
-      userMessage = "mix was not found; saved without formatting.";
+      userMessage =
+        "mix was not found on PATH; saved without formatting. Run scripts/install-expert-for-nova.sh, or add mix to Nova's Tools/bin.";
+    } else if (error && error.code === "noise") {
+      userMessage =
+        "mix format returned Mix build output instead of formatted code; saved without formatting.";
     }
 
     if (this.lastWarningKey === userMessage) {
