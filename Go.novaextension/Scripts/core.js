@@ -112,6 +112,271 @@ function buildGofmtArgs() {
   return ["gofmt"];
 }
 
+// --- Module detection / argv builders (tasks + commands) ---
+
+const MODULE_MARKER_GROUPS = [["go.work"], ["go.mod"]];
+
+/**
+ * Resolve the nearest Go module root (directory containing go.mod).
+ * Returns null when no go.mod is found within the workspace bound.
+ */
+function resolveModuleRoot(startDir, workspaceRoot, deps) {
+  if (!startDir && !workspaceRoot) {
+    return null;
+  }
+  const from = startDir || workspaceRoot;
+  const root = resolveProjectRoot(from, workspaceRoot, [["go.mod"]], deps);
+  if (root && deps.pathExists(deps.join(root, "go.mod"))) {
+    return root;
+  }
+  return null;
+}
+
+/** Nearest go.work above the module, or null. */
+function resolveWorkspaceFile(startDir, workspaceRoot, deps) {
+  if (!startDir && !workspaceRoot) {
+    return null;
+  }
+  const from = startDir || workspaceRoot;
+  const root = resolveProjectRoot(from, workspaceRoot, [["go.work"]], deps);
+  if (root && deps.pathExists(deps.join(root, "go.work"))) {
+    return deps.join(root, "go.work");
+  }
+  return null;
+}
+
+/** Nearest go.mod file path, or null. */
+function resolveModFilePath(startDir, workspaceRoot, deps) {
+  const root = resolveModuleRoot(startDir, workspaceRoot, deps);
+  return root ? deps.join(root, "go.mod") : null;
+}
+
+/**
+ * Test/benchmark/fuzz function enclosing or preceding `offset`.
+ *
+ * Go's convention is that the name is the whole selector: `go test -run` takes
+ * a regular expression, so the name is anchored to avoid `TestFoo` also
+ * running `TestFooBar`. Returns { name, kind } or null.
+ */
+function testFunctionAtOffset(text, offset) {
+  if (!text) {
+    return null;
+  }
+  const pattern = /^func\s+((Test|Benchmark|Fuzz|Example)[A-Za-z0-9_]*)\s*\(/gm;
+  let match;
+  let found = null;
+  const limit = Math.max(0, Math.min(offset, text.length));
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > limit) {
+      break;
+    }
+    found = { name: match[1], kind: match[2].toLowerCase() };
+  }
+  return found;
+}
+
+/** Anchored -run/-bench pattern for a single Go test function. */
+function buildTestRunPattern(name) {
+  return "^" + name + "$";
+}
+
+/**
+ * `go test` is given -fullpath so failures carry absolute file paths.
+ *
+ * Without it, `go test ./...` reports a subpackage failure as a bare
+ * `sub_test.go:7`, relative to the package rather than the cwd, and the issue
+ * matcher resolves it against the module root — the wrong file, or none.
+ */
+function buildGoTestArgs(target) {
+  const args = ["go", "test", "-fullpath"];
+  args.push(target || "./...");
+  return args;
+}
+
+function buildGoTestRunArgs(name, target) {
+  const flag = name && name.indexOf("Benchmark") === 0 ? "-bench" : "-run";
+  const args = ["go", "test", "-fullpath", flag, buildTestRunPattern(name)];
+  if (flag === "-bench") {
+    // A benchmark still needs -run to suppress the ordinary tests.
+    args.push("-run", "^$");
+  }
+  args.push(target || ".");
+  return args;
+}
+
+function buildGoBuildArgs() {
+  return ["go", "build", "./..."];
+}
+
+function buildGoRunArgs(pattern) {
+  return ["go", "run", pattern || "."];
+}
+
+/** Directories never worth scanning for a main package. */
+const SKIPPED_DIRS = new Set([
+  "vendor",
+  "testdata",
+  "node_modules",
+  ".git",
+  ".build",
+  "dist",
+]);
+
+const MAIN_SCAN_MAX_DEPTH = 4;
+
+/**
+ * Directories under moduleRoot that declare `package main`, as `go run`
+ * patterns ("." or "./cmd/app").
+ *
+ * Go's own `go list` would be authoritative, but task actions must be built
+ * synchronously, so this reads one non-test .go file per directory — a
+ * directory holds exactly one package, so the first file settles it.
+ *
+ * deps: { join, listdir, isDirectory, readText }
+ */
+function findMainPackages(moduleRoot, deps, maxDepth) {
+  if (!moduleRoot) {
+    return [];
+  }
+  const limit = typeof maxDepth === "number" ? maxDepth : MAIN_SCAN_MAX_DEPTH;
+  const found = [];
+
+  const walk = (dir, relative, depth) => {
+    let entries;
+    try {
+      entries = deps.listdir(dir);
+    } catch (error) {
+      return;
+    }
+
+    let goFile = null;
+    const subdirs = [];
+    for (const entry of entries) {
+      const full = deps.join(dir, entry);
+      let isDir = false;
+      try {
+        isDir = deps.isDirectory(full);
+      } catch (error) {
+        isDir = false;
+      }
+      if (isDir) {
+        if (
+          !SKIPPED_DIRS.has(entry) &&
+          entry.charAt(0) !== "." &&
+          entry.charAt(0) !== "_"
+        ) {
+          subdirs.push({ entry, full });
+        }
+        continue;
+      }
+      if (
+        !goFile &&
+        entry.length > 3 &&
+        entry.slice(-3) === ".go" &&
+        entry.slice(-8) !== "_test.go"
+      ) {
+        goFile = full;
+      }
+    }
+
+    if (goFile) {
+      let text = "";
+      try {
+        text = deps.readText(goFile) || "";
+      } catch (error) {
+        text = "";
+      }
+      if (/^package\s+main\s*(?:\/\/.*)?$/m.test(text)) {
+        found.push(relative === "" ? "." : "./" + relative);
+      }
+    }
+
+    if (depth >= limit) {
+      return;
+    }
+    for (const sub of subdirs) {
+      walk(sub.full, relative === "" ? sub.entry : relative + "/" + sub.entry, depth + 1);
+    }
+  };
+
+  walk(moduleRoot, "", 0);
+  found.sort();
+  return found;
+}
+
+/**
+ * Which package `go run` should target, or null when it cannot be decided.
+ *
+ * `go run .` only works when the module root itself is package main. The
+ * common layout puts the binary in cmd/<name>, where `go run .` fails outright
+ * with "no Go files in <root>" — so prefer the package containing the active
+ * file, then a lone main package, and otherwise offer no Run action at all
+ * rather than a command that is guaranteed to fail.
+ */
+function resolveRunTarget(moduleRoot, activeDir, deps, maxDepth) {
+  const mains = findMainPackages(moduleRoot, deps, maxDepth);
+  if (mains.length === 0) {
+    return null;
+  }
+  if (activeDir) {
+    const active = packagePatternFor(
+      deps.join(activeDir, "x.go"),
+      moduleRoot,
+      deps.dirname
+    );
+    if (mains.indexOf(active) !== -1) {
+      return active;
+    }
+  }
+  if (mains.length === 1) {
+    return mains[0];
+  }
+  // Several binaries and no active file inside one: "." only if it is a main.
+  if (mains.indexOf(".") !== -1) {
+    return ".";
+  }
+  return null;
+}
+
+function buildGoVetArgs() {
+  return ["go", "vet", "./..."];
+}
+
+function buildGoModTidyArgs() {
+  return ["go", "mod", "tidy"];
+}
+
+function buildGoModDownloadArgs() {
+  return ["go", "mod", "download"];
+}
+
+function buildGoGenerateArgs() {
+  return ["go", "generate", "./..."];
+}
+
+/**
+ * Directory of a file, relative to the module root, as a `./`-prefixed package
+ * pattern that `go test` accepts. Falls back to "." at the module root.
+ */
+function packagePatternFor(filePath, moduleRoot, dirname) {
+  if (!filePath || !moduleRoot) {
+    return ".";
+  }
+  const dir = dirname(filePath);
+  if (pathsEqual(dir, moduleRoot)) {
+    return ".";
+  }
+  const prefix = moduleRoot.endsWith("/") ? moduleRoot : moduleRoot + "/";
+  if (dir.startsWith(prefix)) {
+    return "./" + dir.slice(prefix.length);
+  }
+  return ".";
+}
+
+/** Issue-matcher identifiers declared in extension.json */
+const MATCHERS_BUILD = ["go-compile"];
+const MATCHERS_TEST = ["go-test", "go-compile"];
+
 function shouldReplaceBuffer(original, current, formatted) {
   if (formatted === null || formatted === undefined) {
     return false;
@@ -122,6 +387,119 @@ function shouldReplaceBuffer(original, current, formatted) {
   return formatted !== original;
 }
 
+/**
+ * Directories searched for `gofmt`.
+ *
+ * Nova is a GUI app, so a spawned process inherits `/usr/bin:/bin:/usr/sbin:
+ * /sbin` unless the launchd PATH has been extended — and no Go toolchain
+ * installs there. `/usr/local/go/bin` covers the official package installer,
+ * the mise/asdf shims cover version managers, and `~/go/bin` covers GOPATH.
+ */
+const TOOL_PATH_PARTS = [
+  "~/.local/bin",
+  "~/.local/share/mise/shims",
+  "~/.asdf/shims",
+  "/opt/homebrew/bin",
+  "/usr/local/bin",
+  "/usr/local/go/bin",
+  "~/go/bin",
+  "~/Library/Application Support/Nova/Tools/bin",
+  "/usr/bin",
+  "/bin",
+  "/usr/sbin",
+  "/sbin",
+];
+
+/**
+ * Expand tool search PATH parts with expandFn (e.g. nova.path.expanduser).
+ * Appends existingPath if provided.
+ */
+function buildToolPath(expandFn, existingPath) {
+  const expand =
+    typeof expandFn === "function"
+      ? expandFn
+      : function (p) {
+          return p;
+        };
+  const parts = TOOL_PATH_PARTS.map(expand);
+  if (existingPath && typeof existingPath === "string" && existingPath.length) {
+    parts.push(existingPath);
+  }
+  return parts.join(":");
+}
+
+function isHighSurrogate(code) {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+function isLowSurrogate(code) {
+  return code >= 0xdc00 && code <= 0xdfff;
+}
+
+/**
+ * Narrow a whole-document rewrite to the region that actually changed, as
+ * {start, end, text} in UTF-16 offsets against `original`.
+ *
+ * Replacing the entire buffer makes Nova rebuild every marker, produces a
+ * single all-or-nothing undo entry, and drops the caret wherever the raw
+ * offset happens to land after a reflow. A minimal edit lets Nova adjust
+ * selections itself. Returns null when nothing changed.
+ */
+function computeReplacement(original, formatted) {
+  if (formatted === null || formatted === undefined || formatted === original) {
+    return null;
+  }
+
+  const limit = Math.min(original.length, formatted.length);
+
+  let prefix = 0;
+  while (prefix < limit && original.charCodeAt(prefix) === formatted.charCodeAt(prefix)) {
+    prefix += 1;
+  }
+  // Never split a surrogate pair: back off to the start of the character.
+  if (prefix > 0 && isHighSurrogate(original.charCodeAt(prefix - 1))) {
+    prefix -= 1;
+  }
+
+  const maxSuffix = limit - prefix;
+  let suffix = 0;
+  while (
+    suffix < maxSuffix &&
+    original.charCodeAt(original.length - 1 - suffix) ===
+      formatted.charCodeAt(formatted.length - 1 - suffix)
+  ) {
+    suffix += 1;
+  }
+  if (suffix > 0 && isLowSurrogate(original.charCodeAt(original.length - suffix))) {
+    suffix -= 1;
+  }
+
+  return {
+    start: prefix,
+    end: original.length - suffix,
+    text: formatted.slice(prefix, formatted.length - suffix),
+  };
+}
+
+/**
+ * Map a caret offset across a minimal replacement. Before the edit it is
+ * unchanged; after it, shift by the length delta; inside it, clamp to the end
+ * of the replaced region.
+ */
+function mapOffsetThroughReplacement(offset, replacement) {
+  if (!replacement) {
+    return offset;
+  }
+  if (offset <= replacement.start) {
+    return offset;
+  }
+  const newEnd = replacement.start + replacement.text.length;
+  if (offset >= replacement.end) {
+    return offset + (newEnd - replacement.end);
+  }
+  return newEnd;
+}
+
 module.exports = {
   SUPPORTED_SYNTAXES,
   PREFERENCE_KEY,
@@ -129,11 +507,34 @@ module.exports = {
   WORKSPACE_ENABLE,
   WORKSPACE_DISABLE,
   TIMEOUT_MS,
+  TOOL_PATH_PARTS,
+  MODULE_MARKER_GROUPS,
+  MATCHERS_BUILD,
+  MATCHERS_TEST,
   isFormatEnabled,
   isSupportedDocument,
   resolveProjectRoot,
   isPathWithin,
   pathsEqual,
   buildGofmtArgs,
+  buildToolPath,
   shouldReplaceBuffer,
+  computeReplacement,
+  mapOffsetThroughReplacement,
+  resolveModuleRoot,
+  resolveWorkspaceFile,
+  resolveModFilePath,
+  testFunctionAtOffset,
+  buildTestRunPattern,
+  buildGoTestArgs,
+  buildGoTestRunArgs,
+  buildGoBuildArgs,
+  buildGoRunArgs,
+  findMainPackages,
+  resolveRunTarget,
+  buildGoVetArgs,
+  buildGoModTidyArgs,
+  buildGoModDownloadArgs,
+  buildGoGenerateArgs,
+  packagePatternFor,
 };

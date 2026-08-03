@@ -5,9 +5,9 @@ Tree-sitter language support for Go projects on Nova 14 or newer.
 Without a language server the extension provides highlighting, folding,
 symbols, comments, indentation, matching pairs, predeclared identifiers,
 workspace-indexed symbols, contextual APIs for commonly used Go standard
-library packages, and optional format on save via `gofmt`. Third-party package
-catalogs are deliberately left to gopls because package versions and import
-aliases are project-specific.
+library packages, Go tasks and commands, and optional format on save via
+`gofmt`. Third-party package catalogs are deliberately left to gopls because
+package versions and import aliases are project-specific.
 
 ## Format on save
 
@@ -15,21 +15,120 @@ Format on save is **enabled by default**. Disable it in Extension Preferences,
 or override it per workspace (inherit / enable / disable).
 
 When enabled, saving a local `.go` file runs the `gofmt` that ships with the Go
-toolchain (resolved on `PATH` via `/usr/bin/env gofmt`). The unsaved buffer is
-sent on standard input and the formatted result replaces the buffer before the
-save completes. Remote and untitled documents are left unchanged. Failures leave
-the original buffer intact and report details in the Extension Console.
+toolchain. The unsaved buffer is sent on standard input and only the region that
+actually changed is rewritten, so the caret keeps its place and a single undo
+does not discard the whole file. Remote and untitled documents are left
+unchanged. Failures leave the original buffer intact and report details in the
+Extension Console.
 
 This path does not require gopls. The extension does not install Go; `gofmt`
 must already be available from your Go installation.
+
+### Finding gofmt
+
+Nova is a GUI application, so processes it spawns inherit
+`/usr/bin:/bin:/usr/sbin:/sbin` — where no Go toolchain installs. `gofmt` is
+therefore looked up with an extended `PATH` covering `/usr/local/go/bin` (the
+official package installer), `~/go/bin`, `/opt/homebrew/bin`, `/usr/local/bin`,
+the mise and asdf shims, `~/.local/bin`, and Nova's own `Tools/bin`.
+
+If `gofmt` still is not found, put it on one of those paths or symlink it into
+`~/Library/Application Support/Nova/Tools/bin`.
+
+## Tasks and commands
+
+When the workspace (or open document) is inside a Go module (`go.mod`), the
+extension contributes tasks and command-palette actions. These use the `go` on
+your `PATH`, resolved the same way as `gofmt` above. They do **not** require
+gopls.
+
+Each task resolves its module when you run it, not when the task list was
+built, so in a `go.work` workspace a task always runs against the module you
+currently have open.
+
+### Tasks (sidebar / task picker)
+
+| Task | What it runs |
+|---|---|
+| **Go** → Build | `go build ./...` |
+| **Go** → Run | `go run` on the resolved main package |
+| **Go Test** | `go test -fullpath ./...` |
+| **Go Vet** | `go vet ./...` |
+| **Go Generate** | `go generate ./...` |
+| **Go Mod Tidy** | `go mod tidy` |
+| **Go Mod Download** | `go mod download` |
+
+Build, run, vet, and test tasks attach issue matchers, so compiler and vet
+diagnostics and test failures become clickable Issues.
+
+`go test` always runs with `-fullpath`. Without it a failure in a subpackage is
+reported as a bare `sub_test.go:7`, relative to the package rather than the
+task's working directory, and the Issue would point at the wrong file or none
+at all.
+
+**Run** does not assume `go run .`. Most modules keep their binary in
+`cmd/<name>` and have no `package main` at the root, where `go run .` fails
+with *no Go files in …*. The extension scans the module for main packages and
+targets the one containing the file you have open, or the only one if there is
+just a single binary. When a module has no main package — or several, with your
+cursor in none of them — the Run action is not offered rather than offered
+broken. Build is always available.
+
+## Clips
+
+The extension ships Go clips for the forms that are tedious to type correctly:
+table-driven tests (`tt`), subtests (`trun`), benchmarks (`bench`), error
+handling (`iferr`, `iferrw`, `ac`), constructors (`stc`), interfaces (`iface`),
+methods (`meth`), context timeouts (`ctxt`), `sync.WaitGroup` fan-out (`gowg`),
+HTTP handlers (`hf`), and type switches (`tsw`). Find them in the Clips
+sidebar under **Go**, or type a trigger and press Tab.
+
+### Commands (Command Palette / Extensions menu)
+
+Search for **Go:** in the command palette:
+
+- **Test at Cursor** — runs the `Test`, `Benchmark`, `Fuzz`, or `Example`
+  function at or above the cursor, anchored as `-run ^Name$` so `TestFoo` does
+  not also run `TestFooBar`. Benchmarks additionally get `-run ^$`.
+- **Test Package** / **Test Module**
+- **Vet Module** / **Mod Tidy**
+- **Open go.mod**
+
+Focused tests need a saved on-disk file. Long-running work is nicer from the
+**Tasks** UI, which gives a stoppable report; palette commands stream to the
+Extension Console and finish with a single notification.
 
 ## Semantic language features
 
 Nova 14 can connect the `go` syntax to
 [gopls](https://pkg.go.dev/golang.org/x/tools/gopls) for semantic completion,
-diagnostics, formatting, hover information, and code navigation. The source
-repository includes a local registry draft and pinned manual installation
-fallback. This extension does not download or redistribute gopls.
+diagnostics, hover information, and code navigation. **Without gopls there is
+no hover and no go-to-definition** — highlighting, folding, symbols, and this
+extension's offline completions still work, so the loss is easy to miss. The
+extension therefore checks for gopls once on activation and warns if it cannot
+find one.
+
+From the source repository:
+
+```sh
+scripts/install-gopls-for-nova.sh
+```
+
+That installs gopls with `go install`, copies it somewhere Nova's GUI process
+can actually see, and extends (never replaces) the launchd `PATH`. If your
+`GOBIN` points inside a version-manager toolchain directory — common with mise
+and asdf — it redirects the install to `$GOPATH/bin` so gopls survives your
+next Go upgrade.
+
+Custom Language Server fallback, which bypasses `PATH` entirely:
+
+```text
+path: ~/.local/bin/gopls
+args: (none)
+languages: go
+```
+
+This extension does not download or redistribute gopls.
 
 Supported files are `.go`, `go.mod`, `go.work`, and `go.sum`. Format on save
 applies only to `.go` sources. Go templates are intentionally deferred.

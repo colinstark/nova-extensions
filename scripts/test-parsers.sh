@@ -949,6 +949,77 @@ run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/rebar.con
 run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/bin/demo.escript
 run_queries erlang Erlang.novaextension/Queries/erlang-vm-args fixtures/erlang/vm.args
 
+assert_go_symbols_are_unique() {
+    local output
+    local source_root
+    local duplicates
+    source_root="$(parser_source go)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Go.novaextension/Queries/go/symbols.scm" \
+            "$workspace_root/fixtures/go/syntax/symbols.go" 2>&1
+    )"
+
+    # A struct or interface that matches both its specific rule and a generic
+    # type_spec rule is listed twice in Nova's symbol list and Go to Symbol.
+    duplicates="$(
+        grep -F '0 - name' <<< "$output" |
+            sed 's/.*text: //' |
+            sort | uniq -d
+    )"
+    if [[ -n "$duplicates" ]]; then
+        echo "Go symbols must be captured once each; duplicated: $duplicates" >&2
+        return 1
+    fi
+
+    for symbol in Greeter ConsoleGreeter Handler Registry IDs Count Chan Ptr \
+        Alias GroupedStruct GroupedNamed Greet Builtins Version Global; do
+        if ! grep -F '0 - name' <<< "$output" |
+            grep -Fq "text: \`$symbol\`"; then
+            echo "Go symbol query missed: $symbol" >&2
+            return 1
+        fi
+    done
+
+    echo "Go symbol uniqueness and type-alias regressions passed."
+}
+
+assert_go_builtins_are_distinct() {
+    local output
+    local source_root
+    source_root="$(parser_source go)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Go.novaextension/Queries/go/highlights.scm" \
+            "$workspace_root/fixtures/go/syntax/symbols.go" 2>&1
+    )"
+
+    for builtin in len cap append make max; do
+        if ! grep -F 'identifier.core' <<< "$output" |
+            grep -Fq "text: \`$builtin\`"; then
+            echo "Go builtin must use core styling: $builtin" >&2
+            return 1
+        fi
+        # Overlapping captures are resolved inconsistently, so the general
+        # call rule must exclude builtins outright.
+        if grep -F 'identifier.function,' <<< "$output" |
+            grep -Fq "text: \`$builtin\`"; then
+            echo "Go builtin must not also receive function styling: $builtin" >&2
+            return 1
+        fi
+    done
+
+    if ! grep -F 'identifier.function,' <<< "$output" |
+        grep -Fq 'text: `Builtins`'; then
+        echo "Ordinary Go calls must still receive function styling." >&2
+        return 1
+    fi
+
+    echo "Go builtin-versus-call highlighting regression passed."
+}
+
 assert_heex_sigil_is_not_a_string
 assert_heex_expression_boundaries
 assert_elixir_module_attribute_color
@@ -968,5 +1039,7 @@ assert_erlang_highlights
 assert_erlang_directive_highlights
 assert_erlang_control_flow_highlights
 assert_erlang_ignored_variable_highlights
+assert_go_symbols_are_unique
+assert_go_builtins_are_distinct
 
 echo "Parser corpus and query tests passed."

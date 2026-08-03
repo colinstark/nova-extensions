@@ -1,4 +1,5 @@
 const core = require("./core.js");
+const { toolEnv } = require("./env.js");
 
 const MARKER_GROUPS = [["go.mod"]];
 
@@ -28,6 +29,15 @@ class FormatOnSave {
     const disposable = editor.onWillSave(this.editorWillSave.bind(this));
     this.saveListeners.set(editor, disposable);
     this.disposables.add(disposable);
+
+    // Release the per-editor listener when its tab closes, instead of letting
+    // the CompositeDisposable grow for the life of the workspace.
+    editor.onDidDestroy(() => {
+      this.saveListeners.delete(editor);
+      this.runs.delete(editor);
+      this.disposables.remove(disposable);
+      disposable.dispose();
+    });
   }
 
   isEnabled() {
@@ -116,11 +126,20 @@ class FormatOnSave {
       return;
     }
 
-    const cursorEnd = editor.selectedRange.end;
+    const replacement = core.computeReplacement(original, formatted);
+    if (!replacement) {
+      this.clearWarning();
+      return;
+    }
+
+    const cursor = editor.selectedRange.end;
     await editor.edit((edit) => {
-      edit.replace(new Range(0, editor.document.length), formatted);
+      edit.replace(new Range(replacement.start, replacement.end), replacement.text);
     });
-    const position = Math.min(cursorEnd, editor.document.length);
+    const position = Math.min(
+      core.mapOffsetThroughReplacement(cursor, replacement),
+      editor.document.length
+    );
     editor.selectedRanges = [new Range(position, position)];
     this.clearWarning();
   }
@@ -137,6 +156,7 @@ class FormatOnSave {
         process = new Process("/usr/bin/env", {
           args: args,
           cwd: cwd || undefined,
+          env: toolEnv(),
           stdio: ["pipe", "pipe", "pipe"],
         });
       } catch (error) {
@@ -258,7 +278,8 @@ class FormatOnSave {
     if (error && error.code === "timeout") {
       userMessage = "gofmt timed out; saved without formatting.";
     } else if (error && error.code === "not-found") {
-      userMessage = "gofmt was not found; saved without formatting.";
+      userMessage =
+        "gofmt was not found on PATH; saved without formatting. Install the Go toolchain, or add gofmt to Nova's Tools/bin.";
     }
 
     if (this.lastWarningKey === userMessage) {

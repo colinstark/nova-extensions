@@ -1,7 +1,62 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- Add a Go task assistant (build, run, test, vet, generate, mod tidy, mod
+  download) and command-palette actions (test at cursor/package/module, vet
+  module, mod tidy, open go.mod).
+- Resolve the main package for the Run task instead of assuming `go run .`.
+  The module root is usually not `package main` — the binary lives in
+  `cmd/<name>` — so `go run .` failed outright with "no Go files in <root>" on
+  the most common Go layout. Run now targets the package holding the active
+  file, or a lone binary, and is not offered at all when no main package can be
+  identified.
+- Do not build before running: `go run` compiles the package itself, so
+  `buildBeforeRunning` only paid for the same work twice.
+- Refuse a second concurrent launch of the same palette command, and terminate
+  running command processes when the extension deactivates.
+- Add Go clips: table-driven tests, subtests, benchmarks, error handling,
+  constructors, interfaces, context timeouts, and HTTP handlers.
+- Add issue matchers for compiler and vet diagnostics and for test failures, so
+  `file.go:line:col: message` output becomes clickable Issues. Matchers handle
+  the `./` prefix on root-package paths and the `vet:` prefix.
+- Run `go test` with `-fullpath`. Without it a subpackage failure is reported
+  as a bare `sub_test.go:7`, relative to the package rather than the task's
+  working directory, so the Issue pointed at the wrong file.
+- Warn once on activate when gopls is missing. Hover and go-to-definition need
+  gopls, and without this the loss is silent because highlighting, symbols, and
+  offline completions keep working. Discovery checks GOBIN, GOPATH/bin,
+  `~/go/bin`, Homebrew, `/usr/local/go/bin`, mise/asdf shims, and Nova Tools,
+  then falls back to asking `go env`.
+- Add `scripts/install-gopls-for-nova.sh`, which installs gopls, copies it
+  where Nova's GUI process can see it, and extends the launchd PATH. It
+  redirects the install to `$GOPATH/bin` when GOBIN points inside a
+  version-manager toolchain, so gopls survives Go upgrades.
+- Anchor focused test runs as `-run ^Name$`, so `TestFoo` no longer also runs
+  `TestFooBar`; benchmarks use `-bench` plus `-run ^$`.
+- Activate on `go.mod`/`go.work` documents and on workspaces containing
+  `go.mod`, not only on `.go` files.
+
+- Fix format on save never finding `gofmt`. Nova's GUI environment is
+  `/usr/bin:/bin:/usr/sbin:/sbin`, where no Go toolchain installs, so saving
+  reported "gofmt was not found" on otherwise healthy machines. Spawns now use
+  an explicit PATH (`Scripts/env.js`) covering `/usr/local/go/bin`, `~/go/bin`,
+  Homebrew, and the mise/asdf shims, and carry `HOME`, `GOROOT`, and `GOPATH`
+  through to the spawned process.
+- Replace only the region a format actually changed, instead of the whole
+  document: the caret keeps its place, and an undone format no longer discards
+  the entire buffer in one step.
+- Release each editor's save listener when its tab closes.
+- Fix every struct and interface appearing twice in the symbol list and Go to
+  Symbol: an unconstrained `type_spec` rule matched them a second time on top
+  of their own struct/interface rules.
+- List type aliases (`type Alias = Other`) as symbols. They parse as
+  `type_alias`, not `type_spec`, so they were missing entirely.
+- Stop builtin calls such as `len` and `append` being captured as both
+  `identifier.core` and `identifier.function`; the general call rule now
+  excludes them outright rather than relying on capture precedence.
+- Add Go symbol and highlighting regression tests, the first automated query
+  coverage this extension has had.
 - Add optional format on save with the toolchain `gofmt` (enabled by default;
   global preference plus per-workspace inherit/enable/disable override).
 - Add extensive contextual offline completions for commonly used Go standard

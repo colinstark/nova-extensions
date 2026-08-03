@@ -1,6 +1,12 @@
 ; Adapted from tree-sitter/tree-sitter-go v0.25.0 (MIT).
 
-(call_expression function: (identifier) @identifier.function)
+; Builtins and ordinary calls are kept mutually exclusive rather than relying
+; on Nova's capture precedence: without the #not-match? guard, `len(x)` is
+; captured as both identifier.function and identifier.core.
+(call_expression
+  function: (identifier) @identifier.function
+  (#not-match? @identifier.function
+    "^(append|cap|clear|close|complex|copy|delete|imag|len|make|max|min|new|panic|print|println|real|recover)$"))
 (call_expression
   function: (identifier) @identifier.core
   (#match? @identifier.core "^(append|cap|clear|close|complex|copy|delete|imag|len|make|max|min|new|panic|print|println|real|recover)$"))

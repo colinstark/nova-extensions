@@ -1,0 +1,114 @@
+{
+  "clips": [
+    {
+      "name": "Go",
+      "children": [
+        {
+          "name": "Table-driven test",
+          "trigger": "tt",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "func Test${1:Name}(t *testing.T) {\n\ttests := []struct {\n\t\tname string\n\t\tin   ${2:int}\n\t\twant ${3:int}\n\t}{\n\t\t{name: \"${4:base case}\", in: $5, want: $6},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgot := ${7:fn}(tt.in)\n\t\t\tif got != tt.want {\n\t\t\t\tt.Errorf(\"${7:fn}(%v) = %v, want %v\", tt.in, got, tt.want)\n\t\t\t}\n\t\t})\n\t}\n}\n$0"
+        },
+        {
+          "name": "Test function",
+          "trigger": "tf",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "func Test${1:Name}(t *testing.T) {\n\t$0\n}\n"
+        },
+        {
+          "name": "Subtest",
+          "trigger": "trun",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "t.Run(\"${1:name}\", func(t *testing.T) {\n\t$0\n})\n"
+        },
+        {
+          "name": "Benchmark",
+          "trigger": "bench",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "func Benchmark${1:Name}(b *testing.B) {\n\tfor b.Loop() {\n\t\t$0\n\t}\n}\n"
+        },
+        {
+          "name": "Error check",
+          "trigger": "iferr",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "if err != nil {\n\treturn ${1:err}\n}\n$0"
+        },
+        {
+          "name": "Error check, wrapped",
+          "trigger": "iferrw",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "if err != nil {\n\treturn fmt.Errorf(\"${1:doing thing}: %w\", err)\n}\n$0"
+        },
+        {
+          "name": "Assign and check",
+          "trigger": "ac",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "${1:v}, err := ${2:call}\nif err != nil {\n\treturn ${3:nil, }fmt.Errorf(\"${4:doing thing}: %w\", err)\n}\n$0"
+        },
+        {
+          "name": "Struct with constructor",
+          "trigger": "stc",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "type ${1:Name} struct {\n\t${2:Field} ${3:string}\n}\n\nfunc New$1($2 $3) *$1 {\n\treturn &$1{$2: $2}\n}\n$0"
+        },
+        {
+          "name": "Interface",
+          "trigger": "iface",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "type ${1:Name} interface {\n\t${2:Method}(${3:}) ${4:error}\n}\n$0"
+        },
+        {
+          "name": "Method",
+          "trigger": "meth",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "func (${1:r} *${2:Type}) ${3:Name}(${4:}) ${5:error} {\n\t$0\n}\n"
+        },
+        {
+          "name": "Context with timeout",
+          "trigger": "ctxt",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "ctx, cancel := context.WithTimeout(${1:ctx}, ${2:5}*time.Second)\ndefer cancel()\n$0"
+        },
+        {
+          "name": "Goroutine with WaitGroup",
+          "trigger": "gowg",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "var wg sync.WaitGroup\nfor _, ${1:item} := range ${2:items} {\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\t$0\n\t}()\n}\nwg.Wait()\n"
+        },
+        {
+          "name": "HTTP handler",
+          "trigger": "hf",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "func ${1:name}(w http.ResponseWriter, r *http.Request) {\n\t$0\n}\n"
+        },
+        {
+          "name": "Type switch",
+          "trigger": "tsw",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "switch v := ${1:x}.(type) {\ncase ${2:string}:\n\t$0\ndefault:\n}\n"
+        },
+        {
+          "name": "Main package",
+          "trigger": "mainp",
+          "scope": "editor",
+          "syntax": "go",
+          "content": "package main\n\nimport (\n\t\"fmt\"\n)\n\nfunc main() {\n\t$0\n}\n"
+        }
+      ]
+    }
+  ]
+}

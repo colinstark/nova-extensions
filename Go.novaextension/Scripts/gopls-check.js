@@ -1,0 +1,201 @@
+/**
+ * One-shot readiness check for gopls when this extension activates.
+ * Does not manage or launch gopls (Nova 14's registry / custom LS owns that).
+ *
+ * Without gopls, Nova still has Tree-sitter highlighting, folding, symbols and
+ * this extension's offline completions — but no hover, no go-to-definition and
+ * no diagnostics. That degradation is silent, which is exactly how the Elixir
+ * side went wrong, so warn once instead.
+ */
+
+function expand(path) {
+  return nova.path.expanduser(path);
+}
+
+function pathExists(path) {
+  if (!path) {
+    return false;
+  }
+  try {
+    return Boolean(nova.fs.stat(path));
+  } catch (error) {
+    return false;
+  }
+}
+
+function isExecutableFile(path) {
+  if (!pathExists(path)) {
+    return false;
+  }
+  try {
+    const stats = nova.fs.stat(path);
+    if (stats.isDirectory && stats.isDirectory()) {
+      return false;
+    }
+    return true;
+  } catch (error) {
+    return true;
+  }
+}
+
+/**
+ * Fixed candidates first (fast, no directory walks).
+ *
+ * `go install` writes to GOBIN when it is set, which version managers often
+ * point inside their own toolchain directory rather than ~/go/bin — so the
+ * environment is consulted before the conventional locations.
+ */
+function fixedCandidatePaths() {
+  const candidates = [];
+
+  const fromEnv = (name) => {
+    try {
+      if (typeof nova.environment !== "undefined" && nova.environment) {
+        return nova.environment[name] || null;
+      }
+    } catch (error) {
+      // ignore
+    }
+    return null;
+  };
+
+  const gobin = fromEnv("GOBIN");
+  if (gobin) {
+    candidates.push(nova.path.join(gobin, "gopls"));
+  }
+  const gopath = fromEnv("GOPATH");
+  if (gopath) {
+    candidates.push(nova.path.join(gopath, "bin", "gopls"));
+  }
+
+  candidates.push(
+    expand("~/go/bin/gopls"),
+    expand("~/.local/bin/gopls"),
+    expand("~/.local/share/mise/shims/gopls"),
+    expand("~/.asdf/shims/gopls"),
+    "/opt/homebrew/bin/gopls",
+    "/usr/local/bin/gopls",
+    "/usr/local/go/bin/gopls",
+    expand("~/Library/Application Support/Nova/Tools/bin/gopls"),
+    expand("~/Library/Application Support/Nova/Tools/packages/gopls/bin/gopls")
+  );
+
+  return candidates;
+}
+
+/**
+ * Ask the Go toolchain where binaries land, then look there. Covers GOBIN
+ * values this extension cannot guess, including version-manager layouts.
+ */
+function runGoEnvGopath() {
+  return new Promise((resolve) => {
+    let process;
+    try {
+      const { toolEnv } = require("./env.js");
+      process = new Process("/usr/bin/env", {
+        args: ["go", "env", "GOBIN", "GOPATH"],
+        env: toolEnv(),
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (error) {
+      resolve([]);
+      return;
+    }
+
+    let stdout = "";
+    process.onStdout((line) => {
+      stdout += line;
+    });
+    process.onDidExit((status) => {
+      if (status !== 0) {
+        resolve([]);
+        return;
+      }
+      const lines = stdout
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      const found = [];
+      if (lines[0]) {
+        found.push(nova.path.join(lines[0], "gopls"));
+      }
+      if (lines[1]) {
+        found.push(nova.path.join(lines[1], "bin", "gopls"));
+      }
+      resolve(found);
+    });
+    try {
+      process.start();
+    } catch (error) {
+      resolve([]);
+    }
+  });
+}
+
+function findGoplsBinary() {
+  const fixed = fixedCandidatePaths();
+  for (let i = 0; i < fixed.length; i++) {
+    if (isExecutableFile(fixed[i])) {
+      return fixed[i];
+    }
+  }
+  return null;
+}
+
+function notifyOnce(key, title, body) {
+  const storageKey = `gopls-check.${key}`;
+  if (nova.workspace.config.get(storageKey) === true) {
+    return;
+  }
+  nova.workspace.config.set(storageKey, true);
+
+  const request = new NotificationRequest(`go-gopls-check-${key}`);
+  request.title = title;
+  request.body = body;
+  nova.notifications.add(request).catch((error) => {
+    console.error(error);
+  });
+}
+
+async function checkGoplsReadiness() {
+  let found = findGoplsBinary();
+
+  if (!found) {
+    const candidates = await runGoEnvGopath();
+    for (let i = 0; i < candidates.length; i++) {
+      if (isExecutableFile(candidates[i])) {
+        found = candidates[i];
+        break;
+      }
+    }
+  }
+
+  if (found) {
+    console.log(`Go extension: gopls available at ${found}`);
+    console.log(
+      "If Nova's registry is not launching gopls, set a Custom Language " +
+        "Server to that absolute path with no arguments."
+    );
+    return;
+  }
+
+  console.error(
+    "Go extension: gopls not found in GOBIN, GOPATH/bin, ~/go/bin, " +
+      "Homebrew, /usr/local/go/bin, mise/asdf shims, or Nova Tools/bin. " +
+      "Hover, go-to-definition, and diagnostics require gopls. " +
+      "Install it with: go install golang.org/x/tools/gopls@latest, then " +
+      "run scripts/install-gopls-for-nova.sh and reopen Nova."
+  );
+
+  notifyOnce(
+    "missing",
+    "gopls not found",
+    "Hover, go-to-definition, and diagnostics need gopls. Highlighting, symbols, and offline completions still work. Install with `go install golang.org/x/tools/gopls@latest`, then run scripts/install-gopls-for-nova.sh and fully quit and reopen Nova."
+  );
+}
+
+module.exports = {
+  checkGoplsReadiness,
+  findGoplsBinary,
+  fixedCandidatePaths,
+};
