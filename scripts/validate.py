@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tomllib
@@ -32,8 +33,6 @@ FORMAT_ON_SAVE_BUNDLES = {
             "elixir.testAtCursor",
             "elixir.testFile",
             "elixir.testProject",
-            "elixir.startIex",
-            "elixir.startIexPhoenix",
             "elixir.startObserver",
             "elixir.openMixExs",
             "elixir.openFormatterExs",
@@ -85,6 +84,104 @@ def command(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         args, check=False, capture_output=True, text=True
     )
+
+
+# Nova reads a string severity literally; an integer names a capture group whose
+# text it scans for warn/warning/err/error.
+VALID_SEVERITY_STRINGS = ("error", "warning", "info")
+
+
+def validate_issue_matcher_pattern(
+    manifest_path: pathlib.Path, name: str, pattern: dict, index: int | None
+) -> dict:
+    """Check one pattern object; return the capture fields it supplies."""
+    where = name if index is None else f"{name}[{index}]"
+    supplied: dict = {}
+
+    regexp = pattern.get("regexp")
+    if not regexp:
+        error(f"{manifest_path}: {where} pattern needs a regexp")
+    else:
+        try:
+            re.compile(regexp)
+        except re.error as exc:
+            error(f"{manifest_path}: {where} regexp does not compile: {exc}")
+
+    for field in ("file", "line", "column", "message", "code"):
+        value = pattern.get(field)
+        if value is None:
+            continue
+        if not isinstance(value, int):
+            error(
+                f"{manifest_path}: {where} needs an integer capture index "
+                f"for {field}"
+            )
+            continue
+        supplied[field] = value
+
+    if "message" in supplied and supplied["message"] == supplied.get("file"):
+        error(
+            f"{manifest_path}: {where} reuses the file capture as message; "
+            "issues would be labelled with a bare path"
+        )
+
+    severity = pattern.get("severity")
+    if severity is not None:
+        if isinstance(severity, bool) or not isinstance(
+            severity, (int, str)
+        ):
+            error(f"{manifest_path}: {where} has an invalid severity")
+        elif isinstance(severity, str) and severity not in VALID_SEVERITY_STRINGS:
+            error(f"{manifest_path}: {where} has an invalid severity")
+        else:
+            supplied["severity"] = severity
+
+    return supplied
+
+
+def validate_issue_matcher(
+    manifest_path: pathlib.Path, name: str, pattern
+) -> None:
+    """Accept either a single pattern object or an array of them."""
+    if isinstance(pattern, dict):
+        supplied = validate_issue_matcher_pattern(
+            manifest_path, name, pattern, None
+        )
+    elif isinstance(pattern, list):
+        if not pattern:
+            error(f"{manifest_path}: {name} pattern array is empty")
+            return
+        supplied = {}
+        for index, entry in enumerate(pattern):
+            if not isinstance(entry, dict):
+                error(f"{manifest_path}: {name}[{index}] must be an object")
+                continue
+            for field, value in validate_issue_matcher_pattern(
+                manifest_path, name, entry, index
+            ).items():
+                if field in supplied:
+                    error(
+                        f"{manifest_path}: {name} defines {field} in more than "
+                        "one pattern; Nova would keep only one of them"
+                    )
+                supplied[field] = value
+        # A looping pattern consumes lines until it stops matching, so it can
+        # never be last: the location line it is meant to stop before would be
+        # swallowed by the loop itself and never reach a capture.
+        if isinstance(pattern[-1], dict) and pattern[-1].get("loop"):
+            error(
+                f"{manifest_path}: {name} ends with a looping pattern; the "
+                "location line would never be matched"
+            )
+    else:
+        error(f"{manifest_path}: {name} pattern must be an object or an array")
+        return
+
+    for field in ("file", "line", "message"):
+        if field not in supplied:
+            error(f"{manifest_path}: {name} supplies no capture index for {field}")
+    if "severity" not in supplied:
+        error(f"{manifest_path}: {name} supplies no severity")
 
 
 def validate_format_on_save_runtime(
@@ -158,35 +255,14 @@ def validate_format_on_save_runtime(
                     error(f"{manifest_path}: missing issueMatcher {name}")
                     continue
                 # Nova's own validator does not inspect issueMatcher contents,
-                # so these shape checks live here. Patterns must stay
-                # single-line: the multiline/array form is unverified against
-                # Nova, and Elixir's diagnostic blocks have a variable height
-                # between the message header and the `└─` location line.
-                pattern = matcher.get("pattern")
-                if isinstance(pattern, list):
-                    error(
-                        f"{manifest_path}: {name} pattern must be a single-line "
-                        "object, not a multiline array"
-                    )
-                    continue
-                if not isinstance(pattern, dict):
-                    error(f"{manifest_path}: {name} pattern must be an object")
-                    continue
-                if not pattern.get("regexp"):
-                    error(f"{manifest_path}: {name} pattern needs a regexp")
-                for field in ("file", "line", "message"):
-                    if not isinstance(pattern.get(field), int):
-                        error(
-                            f"{manifest_path}: {name} pattern needs an integer "
-                            f"capture index for {field}"
-                        )
-                if pattern.get("message") == pattern.get("file"):
-                    error(
-                        f"{manifest_path}: {name} reuses the file capture as "
-                        "message; issues would be labelled with a bare path"
-                    )
-                if pattern.get("severity") not in ("error", "warning", "info"):
-                    error(f"{manifest_path}: {name} has an invalid severity")
+                # so these shape checks live here.
+                #
+                # Both pattern forms are accepted. The array form is what lets a
+                # matcher read severity from a `warning:`/`error:` header and the
+                # location from the `└─` line several lines below it; capture
+                # indices are local to the pattern that declares them, so the
+                # required fields are checked across the array as a whole.
+                validate_issue_matcher(manifest_path, name, matcher.get("pattern"))
 
     entitlements = manifest.get("entitlements")
     if not isinstance(entitlements, dict):

@@ -81,9 +81,33 @@ function mainPackagesFor(moduleRoot, deps) {
   return mains;
 }
 
-/** Drop cached scans; called when the workspace or a go.mod/go.work changes. */
+/** Drop every cached scan; called when the workspace or a go.mod/go.work changes. */
 function invalidateMainPackages() {
   mainPackageCache.clear();
+}
+
+/**
+ * Drop only the scans that could have been affected by `path`.
+ *
+ * Format-on-save writes the file on every save, so the .go watcher fires
+ * constantly. Clearing the whole Map each time meant every unrelated module
+ * paid for a fresh recursive walk on Nova's synchronous task path — the exact
+ * cost the cache exists to avoid. A .go file can only change main-package
+ * membership for modules that contain it.
+ */
+function invalidateMainPackagesFor(path) {
+  // Nova is not documented as guaranteeing an absolute path here. Anything we
+  // cannot position against a cached root has to fall back to a full clear:
+  // a stale Run target is a wrong command, while an extra scan is only slow.
+  if (typeof path !== "string" || path.charAt(0) !== "/") {
+    invalidateMainPackages();
+    return;
+  }
+  for (const root of mainPackageCache.keys()) {
+    if (core.isPathWithin(path, root)) {
+      mainPackageCache.delete(root);
+    }
+  }
 }
 
 /** Directory of the active document, or null. */
@@ -115,7 +139,6 @@ function resolveContext() {
   }
   return {
     root: moduleRoot,
-    workspaceFile: core.resolveWorkspaceFile(startDir, workspaceRoot, deps),
     runTarget: core.selectRunTarget(
       mainPackagesFor(moduleRoot, deps),
       moduleRoot,
@@ -247,8 +270,8 @@ class GoTaskAssistant {
 function watchForMainPackageChanges() {
   try {
     if (nova.fs && typeof nova.fs.watch === "function") {
-      return nova.fs.watch("**/*.go", () => {
-        invalidateMainPackages();
+      return nova.fs.watch("**/*.go", (path) => {
+        invalidateMainPackagesFor(path);
       });
     }
   } catch (error) {
@@ -303,4 +326,5 @@ module.exports = {
   resolveContext,
   kindToArgs,
   invalidateMainPackages,
+  invalidateMainPackagesFor,
 };

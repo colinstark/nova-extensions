@@ -49,32 +49,14 @@ function isSupportedDocument(document) {
  */
 function resolveProjectRoot(startDir, workspaceRoot, markerGroups, deps) {
   const join = deps.join;
-  const dirname = deps.dirname;
   const pathExists = deps.pathExists;
 
   if (!startDir) {
     return workspaceRoot || null;
   }
 
-  const ancestors = [];
-  let current = startDir;
   const root = workspaceRoot || null;
-
-  while (current) {
-    if (root && !isPathWithin(current, root)) {
-      break;
-    }
-    ancestors.push(current);
-    if (root && pathsEqual(current, root)) {
-      break;
-    }
-    const parent = dirname(current);
-    if (!parent || pathsEqual(parent, current)) {
-      break;
-    }
-    // Without a workspace bound, still walk for markers but stop at FS root.
-    current = parent;
-  }
+  const ancestors = ancestorsOf(startDir, root, deps);
 
   for (let g = 0; g < markerGroups.length; g++) {
     const markers = markerGroups[g];
@@ -89,6 +71,33 @@ function resolveProjectRoot(startDir, workspaceRoot, markerGroups, deps) {
   }
 
   return root || startDir;
+}
+
+/**
+ * startDir and each of its ancestors, nearest first, bounded by workspaceRoot
+ * when one is given and by the filesystem root otherwise.
+ */
+function ancestorsOf(startDir, workspaceRoot, deps) {
+  const ancestors = [];
+  const root = workspaceRoot || null;
+  let current = startDir;
+
+  while (current) {
+    if (root && !isPathWithin(current, root)) {
+      break;
+    }
+    ancestors.push(current);
+    if (root && pathsEqual(current, root)) {
+      break;
+    }
+    const parent = deps.dirname(current);
+    if (!parent || pathsEqual(parent, current)) {
+      break;
+    }
+    current = parent;
+  }
+
+  return ancestors;
 }
 
 function isPathWithin(path, root) {
@@ -202,7 +211,6 @@ function mapOffsetThroughReplacement(offset, replacement) {
 // --- Mix project detection / argv builders (tasks + commands) ---
 
 const MIX_MARKER_GROUPS = [["mix.exs"]];
-const FORMATTER_MARKER_GROUPS = [[".formatter.exs"], ["mix.exs"]];
 
 const TOOL_PATH_PARTS = [
   "~/.local/bin",
@@ -274,25 +282,7 @@ function resolveFormatterPath(startDir, workspaceRoot, deps) {
   if (!startDir && !workspaceRoot) {
     return null;
   }
-  const from = startDir || workspaceRoot;
-  const ancestors = [];
-  let current = from;
-  const bound = workspaceRoot || null;
-
-  while (current) {
-    if (bound && !isPathWithin(current, bound)) {
-      break;
-    }
-    ancestors.push(current);
-    if (bound && pathsEqual(current, bound)) {
-      break;
-    }
-    const parent = deps.dirname(current);
-    if (!parent || pathsEqual(parent, current)) {
-      break;
-    }
-    current = parent;
-  }
+  const ancestors = ancestorsOf(startDir || workspaceRoot, workspaceRoot, deps);
 
   for (let i = 0; i < ancestors.length; i++) {
     const candidate = deps.join(ancestors[i], ".formatter.exs");
@@ -301,6 +291,46 @@ function resolveFormatterPath(startDir, workspaceRoot, deps) {
     }
   }
   return null;
+}
+
+/**
+ * Directory to run `mix format -` in.
+ *
+ * Prefer the nearest ancestor that is *both* a Mix project and carries its own
+ * `.formatter.exs`, since that is the only place `import_deps:` and `plugins:`
+ * can actually be resolved. Preferring the nearest `.formatter.exs` outright
+ * used to pick a bare monorepo root — one holding a `.formatter.exs` but no
+ * `mix.exs` — over the real project directly underneath it, where `mix format`
+ * then fails with "import_deps is not supported outside of a Mix project".
+ *
+ * Umbrellas keep working: `apps/foo` carries both markers, so it still wins
+ * over the umbrella root.
+ */
+function resolveFormatRoot(startDir, workspaceRoot, deps) {
+  if (!startDir && !workspaceRoot) {
+    return null;
+  }
+  const ancestors = ancestorsOf(startDir || workspaceRoot, workspaceRoot, deps);
+  const has = (dir, marker) => deps.pathExists(deps.join(dir, marker));
+
+  for (let i = 0; i < ancestors.length; i++) {
+    if (has(ancestors[i], ".formatter.exs") && has(ancestors[i], "mix.exs")) {
+      return ancestors[i];
+    }
+  }
+  for (let i = 0; i < ancestors.length; i++) {
+    if (has(ancestors[i], "mix.exs")) {
+      return ancestors[i];
+    }
+  }
+  // No Mix project at all: a lone .formatter.exs still configures `mix format`
+  // as long as it does not reach for deps.
+  for (let i = 0; i < ancestors.length; i++) {
+    if (has(ancestors[i], ".formatter.exs")) {
+      return ancestors[i];
+    }
+  }
+  return workspaceRoot || startDir || null;
 }
 
 /**
@@ -435,16 +465,21 @@ function buildEctoRollbackArgs() {
 
 /**
  * Expand tool search PATH parts with expandFn (e.g. nova.path.expanduser).
- * Appends existingPath if provided.
+ * Appends extraParts (tool-specific directories) and then existingPath.
+ *
+ * Everything that searches for an Elixir tool must build its PATH here.
+ * Expert discovery used to keep a private list that omitted `~/.mix/escripts`,
+ * so an escript-installed Expert was invisible to the readiness check even
+ * though every `mix` this extension spawned would have found it.
  */
-function buildToolPath(expandFn, existingPath) {
+function buildToolPath(expandFn, existingPath, extraParts) {
   const expand =
     typeof expandFn === "function"
       ? expandFn
       : function (p) {
           return p;
         };
-  const parts = TOOL_PATH_PARTS.map(expand);
+  const parts = TOOL_PATH_PARTS.concat(extraParts || []).map(expand);
   if (existingPath && typeof existingPath === "string" && existingPath.length) {
     parts.push(existingPath);
   }
@@ -467,7 +502,6 @@ module.exports = {
   WORKSPACE_DISABLE,
   TIMEOUT_MS,
   MIX_MARKER_GROUPS,
-  FORMATTER_MARKER_GROUPS,
   TOOL_PATH_PARTS,
   FORMAT_ENV_EXTRA,
   MATCHERS_COMPILE,
@@ -484,6 +518,8 @@ module.exports = {
   mapOffsetThroughReplacement,
   resolveMixRoot,
   resolveFormatterPath,
+  resolveFormatRoot,
+  ancestorsOf,
   detectMixCapabilities,
   relativeToMixRoot,
   buildMixTestTarget,

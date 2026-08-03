@@ -52,9 +52,22 @@ scripts/validate.sh
 - [ ] In a Phoenix + Ecto app: IEx + Phoenix, Phoenix Server, and Ecto tasks
   appear; Mix Run uses IEx-attached `phx.server`.
 - [ ] Command palette shows Elixir: Test at Cursor / Test File / Test Project,
-  Start IEx / Observer, Open mix.exs / .formatter.exs.
+  Start Observer, Open mix.exs / .formatter.exs — and **no** Start IEx entries.
 - [ ] Test at Cursor runs `mix test path:line` for an ExUnit failure location.
+- [ ] Test at Cursor / Test File in a non-test file (e.g. `lib/demo.ex`) warn
+  that an ExUnit file is required instead of failing with a bare exit status.
 - [ ] Non-Mix folders contribute no Mix tasks.
+- [ ] **`elixir-mix-compile` multi-pattern matcher (unverified against Nova).**
+  Run Mix Build on a project with both a warning and an error. Nova's docs do
+  not state whether a zero-iteration `loop` aborts a match or how captures
+  combine across an array, so confirm all of:
+  - [ ] Each diagnostic produces exactly one issue at the right file/line/column.
+  - [ ] Compile **warnings** appear as warnings, not errors.
+  - [ ] Compile **errors** still appear as errors.
+  - [ ] A diagnostic whose header sits directly above its `└─` line (no box
+    lines between) is still matched — this is the zero-iteration loop case.
+  If any of these fail, revert `elixir-mix-compile` to a single-pattern object
+  with `"severity": "error"`; wrong severity is better than no diagnostics.
 
 ## Go extension
 

@@ -2,6 +2,31 @@
 
 ## 0.2.0
 
+- Report `mix compile` warnings as warnings. The compile matcher keyed off the
+  `└─ file:line:col` location line and hardcoded a severity of `error`, so every
+  ordinary warning filled the Issues pane in red. It now reads severity from the
+  `warning:` / `error:` header above the block.
+- Stop reporting a working Expert as missing. The readiness check kept its own
+  search `PATH` that had drifted from the one every Mix invocation uses, and had
+  lost `~/.mix/escripts` — exactly where `mix escript.install` puts Expert. Both
+  now derive from a single list. A stale `which` hit pointing at a file that no
+  longer exists is also no longer accepted.
+- Only suppress the "Expert not found" warning once it has actually been shown.
+  The flag was written before the notification was delivered, so a failed
+  delivery silenced the warning permanently.
+- Run `mix format` in a directory that is both the formatter root and a Mix
+  project. Preferring the nearest `.formatter.exs` outright picked a bare
+  monorepo root over the real project beneath it, where `mix format` then died
+  on `import_deps`.
+- Warn when **Test at Cursor** / **Test File** are used outside an ExUnit test
+  file instead of surfacing `mix test`'s bare non-zero exit.
+- Remove the **Start IEx** and **Start IEx + Phoenix** commands. Palette
+  commands run with stdin closed, so they could only ever produce a BEAM node
+  nobody can type into. IEx remains in the Tasks sidebar; **Start Observer**
+  stays, since Observer opens its own window and never reads stdin.
+- Do not build before running the composite Mix task: `iex -S mix phx.server`
+  compiles on boot, so `buildBeforeRunning` only paid for the same work twice.
+
 - Fix format on save spawning `mix` without an explicit `PATH`. Nova's GUI
   environment is `/usr/bin:/bin:/usr/sbin:/sbin`, so mise, asdf and Homebrew
   installs were invisible and saving reported "mix was not found" even though

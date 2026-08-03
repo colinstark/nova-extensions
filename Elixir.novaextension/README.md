@@ -106,12 +106,16 @@ extends the launchd `PATH` that GUI apps inherit.
 Search for **Elixir:** in the command palette:
 
 - **Test at Cursor** / **Test File** / **Test Project**
-- **Start IEx** / **Start IEx + Phoenix** / **Start Observer**
+- **Start Observer**
 - **Open mix.exs** / **Open .formatter.exs**
 
-Focused tests need a saved on-disk file. Interactive shells (IEx, Observer)
-are nicer from the **Tasks** UI (stoppable report); palette commands stream to
-the Extension Console.
+Focused tests need a saved on-disk file, and **Test at Cursor** / **Test File**
+need an ExUnit test file (`*_test.exs`) — `mix test` rejects anything else.
+
+There is deliberately no **Start IEx** command. Palette commands run with stdin
+closed, so `iex -S mix` would come up as a BEAM node you cannot type into. Use
+the **IEx** entry in the **Tasks** sidebar instead. **Start Observer** is a
+command because Observer opens its own window and never reads stdin.
 
 ## Clips
 

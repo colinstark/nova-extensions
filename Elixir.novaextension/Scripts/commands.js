@@ -5,7 +5,6 @@
 
 const core = require("./core.js");
 const { toolEnv } = require("./env.js");
-const { resolveContext } = require("./tasks.js");
 
 function notify(id, title, body) {
   const request = new NotificationRequest(id);
@@ -235,10 +234,31 @@ function requireMixRoot(editor) {
   return root;
 }
 
+/**
+ * `mix test` only accepts test files. Pointed at `lib/demo.ex` it exits
+ * non-zero with "Paths given to `mix test` did not match any directory/file",
+ * which reaches the user as a bare "Failed (1). See Extension Console." Check
+ * up front so the message names the real problem.
+ */
+function requireTestFile(editor, commandName) {
+  const path = editor.document.path;
+  if (/_test\.exs$/.test(path)) {
+    return true;
+  }
+  warn(
+    `${commandName} needs an ExUnit test file (*_test.exs). ` +
+      "Use Elixir: Test Project to run the whole suite."
+  );
+  return false;
+}
+
 function testAtCursor(editorArg) {
   const editor = editorFromArg(editorArg);
   if (!editor || !editor.document || !editor.document.path) {
     warn("Test at Cursor needs a saved file on disk.");
+    return;
+  }
+  if (!requireTestFile(editor, "Test at Cursor")) {
     return;
   }
   const mixRoot = requireMixRoot(editor);
@@ -259,6 +279,9 @@ function testFile(editorArg) {
     warn("Test File needs a saved file on disk.");
     return;
   }
+  if (!requireTestFile(editor, "Test File")) {
+    return;
+  }
   const mixRoot = requireMixRoot(editor);
   if (!mixRoot) {
     return;
@@ -276,29 +299,15 @@ function testProject(workspaceOrEditor) {
   return runMixAndNotify("Test Project", core.buildMixTestArgs(), mixRoot);
 }
 
-function startIex(workspaceOrEditor) {
-  const editor = editorFromArg(workspaceOrEditor);
-  const mixRoot = requireMixRoot(editor);
-  if (!mixRoot) {
-    return;
-  }
-  startPersistent("IEx", core.buildIexArgs(), mixRoot);
-}
-
-function startIexPhoenix(workspaceOrEditor) {
-  const editor = editorFromArg(workspaceOrEditor);
-  const mixRoot = requireMixRoot(editor);
-  if (!mixRoot) {
-    return;
-  }
-  const ctx = resolveContext();
-  if (!ctx || !ctx.phoenix) {
-    warn("Phoenix was not detected in this Mix project (no :phoenix dep).");
-    return;
-  }
-  startPersistent("IEx + Phoenix", core.buildIexPhoenixArgs(), mixRoot);
-}
-
+/**
+ * No IEx commands live here on purpose.
+ *
+ * Palette commands spawn with stdin ignored, so `iex -S mix` would come up as a
+ * BEAM node nobody can type into — an interactive shell that is structurally
+ * incapable of being interactive. Observer is different: it opens its own wx
+ * window and never reads stdin, so it works exactly as advertised. IEx remains
+ * available from the Tasks sidebar, where at least its output is a live report.
+ */
 function startObserver(workspaceOrEditor) {
   const editor = editorFromArg(workspaceOrEditor);
   const mixRoot = requireMixRoot(editor);
@@ -337,8 +346,6 @@ function registerCommands() {
   disposables.add(nova.commands.register("elixir.testAtCursor", testAtCursor));
   disposables.add(nova.commands.register("elixir.testFile", testFile));
   disposables.add(nova.commands.register("elixir.testProject", testProject));
-  disposables.add(nova.commands.register("elixir.startIex", startIex));
-  disposables.add(nova.commands.register("elixir.startIexPhoenix", startIexPhoenix));
   disposables.add(nova.commands.register("elixir.startObserver", startObserver));
   disposables.add(nova.commands.register("elixir.openMixExs", openMixExs));
   disposables.add(nova.commands.register("elixir.openFormatterExs", openFormatterExs));

@@ -147,11 +147,15 @@ class MixTaskAssistant {
     const tasks = [];
 
     // Composite Mix: Build always; Run = IEx-attached Phoenix when detected.
+    //
+    // buildBeforeRunning stays off: `iex -S mix phx.server` compiles the
+    // project on boot, so running `mix compile` first only pays for the same
+    // work twice and doubles the time to a usable server. The Go assistant
+    // declines it for `go run` for exactly this reason.
     const mix = new Task("Mix");
     mix.setAction(Task.Build, resolvable("compile"));
     if (ctx.phoenix) {
       mix.setAction(Task.Run, resolvable("iex-phoenix"));
-      mix.buildBeforeRunning = true;
     }
     tasks.push(mix);
 

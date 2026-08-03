@@ -7,6 +7,8 @@
  * user-managed locations (mise, Homebrew, ~/.local/bin, Nova Tools).
  */
 
+const core = require("./core.js");
+
 function expand(path) {
   return nova.path.expanduser(path);
 }
@@ -128,38 +130,37 @@ function findInMiseInstalls() {
   return null;
 }
 
+/** Expert-specific directory that is not on the general tool PATH. */
+const EXPERT_PATH_PARTS = [
+  "~/Library/Application Support/Nova/Tools/packages/expert/bin",
+];
+
 /**
  * PATH used when asking the environment for `expert`. Includes mise/Homebrew
  * even when Nova's process PATH is the minimal GUI set.
+ *
+ * This must stay derived from core.TOOL_PATH_PARTS. A private copy of the list
+ * drifted from it and dropped `~/.mix/escripts`, which is exactly where
+ * `mix escript.install` puts Expert — so a perfectly working install was
+ * reported as missing.
  */
 function discoveryPath() {
-  const parts = [
-    expand("~/.local/bin"),
-    expand("~/.local/share/mise/shims"),
-    expand("~/.asdf/shims"),
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
-    expand("~/Library/Application Support/Nova/Tools/bin"),
-    expand("~/Library/Application Support/Nova/Tools/packages/expert/bin"),
-    "/usr/bin",
-    "/bin",
-  ];
-
+  let existing = null;
   try {
-    // nova.environment is a Environment; PATH may be available as a property.
-    const existing =
+    // nova.environment is an Environment; PATH may be available as a property.
+    existing =
       (typeof nova.environment !== "undefined" &&
         nova.environment &&
         (nova.environment.PATH || nova.environment.path)) ||
       null;
-    if (existing && typeof existing === "string") {
-      parts.push(existing);
-    }
   } catch (error) {
-    // ignore
+    existing = null;
+  }
+  if (typeof existing !== "string") {
+    existing = null;
   }
 
-  return parts.join(":");
+  return core.buildToolPath(expand, existing, EXPERT_PATH_PARTS);
 }
 
 function findExpertBinary() {
@@ -197,12 +198,15 @@ function runWhichExpert() {
       stdout += line;
     });
     process.onDidExit((status) => {
-      if (status === 0) {
-        const path = stdout.trim().split("\n")[0];
-        resolve(path && isExecutableFile(path) ? path : path || null);
-      } else {
+      if (status !== 0) {
         resolve(null);
+        return;
       }
+      // `which` can report a stale shim whose target no longer exists, so the
+      // hit only counts if it is a real file. This check used to be written so
+      // that both branches returned the path, making it a no-op.
+      const path = stdout.trim().split("\n")[0];
+      resolve(path && isExecutableFile(path) ? path : null);
     });
     try {
       process.start();
@@ -212,19 +216,39 @@ function runWhichExpert() {
   });
 }
 
+/**
+ * Warn at most once per workspace.
+ *
+ * The "already warned" flag is only written once the notification has actually
+ * been delivered. Recording it up front meant that a failed `add` — or a window
+ * with no workspace config to read — permanently suppressed the warning, which
+ * is the silent degradation this check exists to prevent.
+ */
 function notifyOnce(key, title, body) {
   const storageKey = `expert-check.${key}`;
-  if (nova.workspace.config.get(storageKey) === true) {
-    return;
+  try {
+    if (nova.workspace.config.get(storageKey) === true) {
+      return;
+    }
+  } catch (error) {
+    // No workspace config: warn anyway rather than swallow the notification.
   }
-  nova.workspace.config.set(storageKey, true);
 
   const request = new NotificationRequest(`elixir-expert-check-${key}`);
   request.title = title;
   request.body = body;
-  nova.notifications.add(request).catch((error) => {
-    console.error(error);
-  });
+  nova.notifications.add(request).then(
+    () => {
+      try {
+        nova.workspace.config.set(storageKey, true);
+      } catch (error) {
+        // Unable to persist: at worst the warning repeats next activation.
+      }
+    },
+    (error) => {
+      console.error(error);
+    }
+  );
 }
 
 async function checkExpertReadiness() {

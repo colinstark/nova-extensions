@@ -2,6 +2,22 @@
 
 ## 0.2.0
 
+- Do not offer an ordinary helper as a test target. `testFunctionAtOffset`
+  matched any function whose name merely started with `Test`, so a helper such
+  as `TestingHelper` was handed to `go test -run`. `TestMain` is skipped too:
+  `-run ^TestMain$` quietly runs the whole suite instead of one test.
+- Invalidate only the main-package scans a changed `.go` file can affect.
+  Format on save rewrites the file on every save, and the watcher cleared every
+  cached module each time, so unrelated modules paid for a fresh recursive walk
+  on Nova's synchronous task path.
+- Only suppress the "gopls not found" warning once it has actually been shown.
+  The flag was written before the notification was delivered, so a failed
+  delivery silenced the warning permanently.
+- Document that `go test -fullpath` requires Go 1.21 or newer; older toolchains
+  reject the whole command.
+- Drop a redundant `go.work` lookup that ran on every task resolve and whose
+  result nothing read.
+
 - Add a Go task assistant (build, run, test, vet, generate, mod tidy, mod
   download) and command-palette actions (test at cursor/package/module, vet
   module, mod tidy, open go.mod).

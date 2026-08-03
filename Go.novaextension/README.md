@@ -66,6 +66,11 @@ reported as a bare `sub_test.go:7`, relative to the package rather than the
 task's working directory, and the Issue would point at the wrong file or none
 at all.
 
+**This requires Go 1.21 or newer.** Older toolchains do not know the flag and
+reject the whole command with *flag provided but not defined: -fullpath*, so
+the Go Test task and the test commands will fail immediately. Highlighting,
+symbols, completions, and format on save are unaffected.
+
 **Run** does not assume `go run .`. Most modules keep their binary in
 `cmd/<name>` and have no `package main` at the root, where `go run .` fails
 with *no Go files in …*. The extension scans the module for main packages and

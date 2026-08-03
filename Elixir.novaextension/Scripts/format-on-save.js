@@ -1,8 +1,6 @@
 const core = require("./core.js");
 const { formatEnv } = require("./env.js");
 
-const MARKER_GROUPS = [[".formatter.exs"], ["mix.exs"]];
-
 class FormatOnSave {
   constructor() {
     this.disposables = new CompositeDisposable();
@@ -85,10 +83,9 @@ class FormatOnSave {
     const path = document.path;
     const original = editor.getTextInRange(new Range(0, document.length));
 
-    const projectRoot = core.resolveProjectRoot(
+    const projectRoot = core.resolveFormatRoot(
       nova.path.dirname(path),
       nova.workspace.path || null,
-      MARKER_GROUPS,
       {
         join: (...parts) => nova.path.join(...parts),
         dirname: (p) => nova.path.dirname(p),

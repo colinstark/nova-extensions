@@ -141,19 +141,39 @@ function findGoplsBinary() {
   return null;
 }
 
+/**
+ * Warn at most once per workspace.
+ *
+ * The "already warned" flag is only written once the notification has actually
+ * been delivered. Recording it up front meant that a failed `add` — or a window
+ * with no workspace config to read — permanently suppressed the warning, which
+ * is the silent degradation this check exists to prevent.
+ */
 function notifyOnce(key, title, body) {
   const storageKey = `gopls-check.${key}`;
-  if (nova.workspace.config.get(storageKey) === true) {
-    return;
+  try {
+    if (nova.workspace.config.get(storageKey) === true) {
+      return;
+    }
+  } catch (error) {
+    // No workspace config: warn anyway rather than swallow the notification.
   }
-  nova.workspace.config.set(storageKey, true);
 
   const request = new NotificationRequest(`go-gopls-check-${key}`);
   request.title = title;
   request.body = body;
-  nova.notifications.add(request).catch((error) => {
-    console.error(error);
-  });
+  nova.notifications.add(request).then(
+    () => {
+      try {
+        nova.workspace.config.set(storageKey, true);
+      } catch (error) {
+        // Unable to persist: at worst the warning repeats next activation.
+      }
+    },
+    (error) => {
+      console.error(error);
+    }
+  );
 }
 
 async function checkGoplsReadiness() {

@@ -114,7 +114,11 @@ function buildGofmtArgs() {
 
 // --- Module detection / argv builders (tasks + commands) ---
 
-const MODULE_MARKER_GROUPS = [["go.work"], ["go.mod"]];
+/**
+ * The module root is what every Go tool here needs as its cwd, including
+ * gofmt's. Format-on-save used to keep a private copy of this literal.
+ */
+const MODULE_MARKER_GROUPS = [["go.mod"]];
 
 /**
  * Resolve the nearest Go module root (directory containing go.mod).
@@ -125,22 +129,9 @@ function resolveModuleRoot(startDir, workspaceRoot, deps) {
     return null;
   }
   const from = startDir || workspaceRoot;
-  const root = resolveProjectRoot(from, workspaceRoot, [["go.mod"]], deps);
+  const root = resolveProjectRoot(from, workspaceRoot, MODULE_MARKER_GROUPS, deps);
   if (root && deps.pathExists(deps.join(root, "go.mod"))) {
     return root;
-  }
-  return null;
-}
-
-/** Nearest go.work above the module, or null. */
-function resolveWorkspaceFile(startDir, workspaceRoot, deps) {
-  if (!startDir && !workspaceRoot) {
-    return null;
-  }
-  const from = startDir || workspaceRoot;
-  const root = resolveProjectRoot(from, workspaceRoot, [["go.work"]], deps);
-  if (root && deps.pathExists(deps.join(root, "go.work"))) {
-    return deps.join(root, "go.work");
   }
   return null;
 }
@@ -157,18 +148,28 @@ function resolveModFilePath(startDir, workspaceRoot, deps) {
  * Go's convention is that the name is the whole selector: `go test -run` takes
  * a regular expression, so the name is anchored to avoid `TestFoo` also
  * running `TestFooBar`. Returns { name, kind } or null.
+ *
+ * The suffix after the prefix must not start with a lowercase letter — that is
+ * `go test`'s own rule, and without it an ordinary helper such as
+ * `TestingHelper` was picked up and handed to -run as if it were a test.
+ * TestMain is excluded too: it is the suite entry point, so `-run ^TestMain$`
+ * quietly runs everything instead of one test.
  */
 function testFunctionAtOffset(text, offset) {
   if (!text) {
     return null;
   }
-  const pattern = /^func\s+((Test|Benchmark|Fuzz|Example)[A-Za-z0-9_]*)\s*\(/gm;
+  const pattern =
+    /^func\s+((Test|Benchmark|Fuzz|Example)(?:[A-Z_0-9][A-Za-z0-9_]*)?)\s*\(/gm;
   let match;
   let found = null;
   const limit = Math.max(0, Math.min(offset, text.length));
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > limit) {
       break;
+    }
+    if (match[1] === "TestMain") {
+      continue;
     }
     found = { name: match[1], kind: match[2].toLowerCase() };
   }
@@ -186,6 +187,11 @@ function buildTestRunPattern(name) {
  * Without it, `go test ./...` reports a subpackage failure as a bare
  * `sub_test.go:7`, relative to the package rather than the cwd, and the issue
  * matcher resolves it against the module root — the wrong file, or none.
+ *
+ * Requires Go 1.21 or newer; older toolchains reject the whole command with
+ * "flag provided but not defined: -fullpath". That floor is documented in the
+ * bundle README rather than probed for, because `go version` is an async call
+ * and task actions must be built synchronously.
  */
 function buildGoTestArgs(target) {
   const args = ["go", "test", "-fullpath"];
@@ -336,11 +342,7 @@ function selectRunTarget(mains, moduleRoot, activeDir, deps) {
     return null;
   }
   if (activeDir) {
-    const active = packagePatternFor(
-      deps.join(activeDir, "x.go"),
-      moduleRoot,
-      deps.dirname
-    );
+    const active = patternForDir(activeDir, moduleRoot);
     if (mains.indexOf(active) !== -1) {
       return active;
     }
@@ -372,14 +374,13 @@ function buildGoGenerateArgs() {
 }
 
 /**
- * Directory of a file, relative to the module root, as a `./`-prefixed package
- * pattern that `go test` accepts. Falls back to "." at the module root.
+ * A directory, relative to the module root, as a `./`-prefixed package pattern
+ * that `go test` and `go run` accept. Falls back to "." at the module root.
  */
-function packagePatternFor(filePath, moduleRoot, dirname) {
-  if (!filePath || !moduleRoot) {
+function patternForDir(dir, moduleRoot) {
+  if (!dir || !moduleRoot) {
     return ".";
   }
-  const dir = dirname(filePath);
   if (pathsEqual(dir, moduleRoot)) {
     return ".";
   }
@@ -388,6 +389,16 @@ function packagePatternFor(filePath, moduleRoot, dirname) {
     return "./" + dir.slice(prefix.length);
   }
   return ".";
+}
+
+/**
+ * Package pattern for the directory containing `filePath`.
+ */
+function packagePatternFor(filePath, moduleRoot, dirname) {
+  if (!filePath || !moduleRoot) {
+    return ".";
+  }
+  return patternForDir(dirname(filePath), moduleRoot);
 }
 
 /**
@@ -559,7 +570,6 @@ module.exports = {
   computeReplacement,
   mapOffsetThroughReplacement,
   resolveModuleRoot,
-  resolveWorkspaceFile,
   resolveModFilePath,
   testFunctionAtOffset,
   buildTestRunPattern,
@@ -575,5 +585,6 @@ module.exports = {
   buildGoModDownloadArgs,
   buildGoGenerateArgs,
   packagePatternFor,
+  patternForDir,
   parseGoEnvPaths,
 };

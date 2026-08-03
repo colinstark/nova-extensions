@@ -1,8 +1,6 @@
 const core = require("./core.js");
 const { toolEnv } = require("./env.js");
 
-const MARKER_GROUPS = [["go.mod"]];
-
 class FormatOnSave {
   constructor() {
     this.disposables = new CompositeDisposable();
@@ -88,7 +86,7 @@ class FormatOnSave {
     const projectRoot = core.resolveProjectRoot(
       nova.path.dirname(path),
       nova.workspace.path || null,
-      MARKER_GROUPS,
+      core.MODULE_MARKER_GROUPS,
       {
         join: (...parts) => nova.path.join(...parts),
         dirname: (p) => nova.path.dirname(p),

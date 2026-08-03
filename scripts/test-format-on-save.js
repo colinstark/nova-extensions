@@ -415,15 +415,79 @@ test("elixir: buildToolPath expands and joins", () => {
   assert.ok(pathStr.endsWith("/custom/bin") || pathStr.includes("/custom/bin"));
 });
 
+test("elixir: buildToolPath appends tool-specific extras before the inherited PATH", () => {
+  const pathStr = elixirCore.buildToolPath(
+    (p) => p.replace(/^~/, "/Users/me"),
+    "/inherited/bin",
+    ["~/Library/Application Support/Nova/Tools/packages/expert/bin"]
+  );
+  const parts = pathStr.split(":");
+  const extra = parts.indexOf(
+    "/Users/me/Library/Application Support/Nova/Tools/packages/expert/bin"
+  );
+  assert.ok(extra !== -1, "extra part is present");
+  assert.strictEqual(parts[parts.length - 1], "/inherited/bin");
+
+  // Expert discovery must inherit every general tool location, not keep a
+  // private list. `~/.mix/escripts` is where `mix escript.install` puts Expert,
+  // and the private list used to omit it, reporting a working install missing.
+  assert.ok(parts.includes("/Users/me/.mix/escripts"));
+});
+
+test("elixir: format root prefers a directory that is both Mix project and formatter root", () => {
+  // Umbrella: apps/web carries both markers and must win over the root.
+  const deps = posixDeps([
+    "/workspace/mix.exs",
+    "/workspace/.formatter.exs",
+    "/workspace/apps/web/mix.exs",
+    "/workspace/apps/web/.formatter.exs",
+  ]);
+  assert.strictEqual(
+    elixirCore.resolveFormatRoot("/workspace/apps/web/lib", "/workspace", deps),
+    "/workspace/apps/web"
+  );
+});
+
+test("elixir: format root skips a .formatter.exs that is not a Mix project", () => {
+  // A monorepo root holding a .formatter.exs but no mix.exs. Running there
+  // fails with "import_deps is not supported outside of a Mix project", so the
+  // real project underneath has to win.
+  const deps = posixDeps([
+    "/workspace/.formatter.exs",
+    "/workspace/apps/web/mix.exs",
+  ]);
+  assert.strictEqual(
+    elixirCore.resolveFormatRoot("/workspace/apps/web/lib", "/workspace", deps),
+    "/workspace/apps/web"
+  );
+});
+
+test("elixir: format root falls back to a lone .formatter.exs, then the workspace", () => {
+  const formatterOnly = posixDeps(["/workspace/.formatter.exs"]);
+  assert.strictEqual(
+    elixirCore.resolveFormatRoot("/workspace/src", "/workspace", formatterOnly),
+    "/workspace"
+  );
+
+  const nothing = posixDeps([]);
+  assert.strictEqual(
+    elixirCore.resolveFormatRoot("/workspace/src", "/workspace", nothing),
+    "/workspace"
+  );
+});
+
 // --- Issue matchers, driven by the real manifest and real Mix transcripts ---
 //
 // These regexes are read straight out of extension.json and replayed line by
 // line over transcripts captured from `mix compile` / `mix test`. Nova's own
 // validator does not check issueMatcher contents at all (it accepts a bogus
 // severity and a string capture index), so this is the only gate on them.
-// Matchers must stay single-line: Nova's multiline/array form is undocumented
-// here and unverified, and the diagnostic block between an Elixir header and
-// its `└─` location line has a variable height anyway.
+//
+// Most matchers are single-line. `elixir-mix-compile` is a multi-pattern array,
+// because severity lives on the `warning:`/`error:` header while the location
+// lives on the `└─` line a variable number of lines below it; a `loop` pattern
+// spans that gap. Nova's docs do not pin down every edge of the array form, so
+// docs/LOCAL_ACCEPTANCE.md carries a step that verifies it in Nova 14 itself.
 
 const ELIXIR_MANIFEST = JSON.parse(
   fs.readFileSync(path.join(ROOT, "Elixir.novaextension/extension.json"), "utf8")
@@ -456,6 +520,17 @@ function matcherFor(name) {
   return matcher.pattern;
 }
 
+/** Multi-pattern (array) matcher, for matchers that span a diagnostic block. */
+function blockMatcherFor(name) {
+  const matcher = ELIXIR_MANIFEST.issueMatchers[name];
+  assert.ok(matcher, `missing issueMatcher ${name}`);
+  assert.ok(
+    Array.isArray(matcher.pattern),
+    `${name}: expected a multi-pattern array`
+  );
+  return matcher.pattern;
+}
+
 function transcript(name) {
   return fs
     .readFileSync(path.join(ROOT, "fixtures/transcripts", name), "utf8")
@@ -482,9 +557,61 @@ function applyMatcher(pattern, lines) {
   return hits;
 }
 
+/**
+ * Apply a multi-pattern matcher, following Nova's documented semantics: each
+ * pattern matches successive lines, and a `loop` pattern consumes lines until
+ * it stops matching. Captures from every pattern combine into one issue.
+ *
+ * Nova does not document whether a zero-iteration loop aborts the match, so
+ * this permits it (the lenient reading). LOCAL_ACCEPTANCE.md carries the step
+ * that settles it against the real implementation.
+ */
+function applyBlockMatcher(patterns, lines) {
+  const hits = [];
+
+  for (let start = 0; start < lines.length; start++) {
+    let cursor = start;
+    const captures = {};
+    let ok = true;
+
+    for (const pattern of patterns) {
+      const regexp = new RegExp(pattern.regexp);
+      if (pattern.loop) {
+        while (cursor < lines.length && regexp.test(lines[cursor])) {
+          cursor += 1;
+        }
+        continue;
+      }
+      const m = cursor < lines.length ? lines[cursor].match(regexp) : null;
+      if (!m) {
+        ok = false;
+        break;
+      }
+      for (const field of ["file", "line", "column", "message", "code"]) {
+        if (typeof pattern[field] === "number") {
+          captures[field] = m[pattern[field]];
+        }
+      }
+      if (typeof pattern.severity === "number") {
+        captures.severity = m[pattern.severity];
+      } else if (typeof pattern.severity === "string") {
+        captures.severity = pattern.severity;
+      }
+      cursor += 1;
+    }
+
+    if (ok) {
+      hits.push(captures);
+      start = cursor - 1;
+    }
+  }
+
+  return hits;
+}
+
 test("elixir: compile matcher locates modern diagnostics (Elixir 1.15+ block form)", () => {
-  const hits = applyMatcher(
-    matcherFor("elixir-mix-compile"),
+  const hits = applyBlockMatcher(
+    blockMatcherFor("elixir-mix-compile"),
     transcript("mix-compile-diagnostics.txt")
   );
   assert.strictEqual(hits.length, 2, "expected the warning and the error");
@@ -497,23 +624,49 @@ test("elixir: compile matcher locates modern diagnostics (Elixir 1.15+ block for
     { file: hits[1].file, line: hits[1].line, column: hits[1].column },
     { file: "lib/demo.ex", line: "3", column: "5" }
   );
-  // Every issue needs a non-empty message; the old matcher reused the file
+  // The whole point of the block form: a warning must not be reported as an
+  // error. The single-line matcher this replaced hardcoded severity "error",
+  // so every ordinary `mix compile` warning showed up red.
+  assert.strictEqual(hits[0].severity, "warning");
+  assert.strictEqual(hits[1].severity, "error");
+
+  // Every issue needs a non-empty message; an earlier matcher reused the file
   // capture and rendered issues labelled with nothing but a path.
   for (const hit of hits) {
     assert.ok(hit.message && hit.message.length > 0);
     assert.notStrictEqual(hit.message, hit.file);
   }
+  assert.ok(hits[0].message.includes('variable "x" is unused'));
+  assert.ok(hits[1].message.includes("undefined function nope/0"));
 });
 
 test("elixir: compile matcher handles a location line with no trailing symbol", () => {
-  const hits = applyMatcher(
-    matcherFor("elixir-mix-compile"),
+  const hits = applyBlockMatcher(
+    blockMatcherFor("elixir-mix-compile"),
     transcript("mix-compile-syntax-error.txt")
   );
   assert.strictEqual(hits.length, 1);
   assert.deepStrictEqual(
     { file: hits[0].file, line: hits[0].line, column: hits[0].column },
     { file: "lib/bad.ex", line: "4", column: "1" }
+  );
+  assert.strictEqual(hits[0].severity, "error");
+});
+
+test("elixir: compile matcher does not run a block past its own location line", () => {
+  // The loop pattern must stop at the `└─` line. If it swallowed it, the
+  // warning below would be paired with the *next* block's location.
+  const hits = applyBlockMatcher(blockMatcherFor("elixir-mix-compile"), [
+    "    warning: first problem",
+    "    │",
+    "    └─ lib/a.ex:1:1: A.f/0",
+    "    error: second problem",
+    "    └─ lib/b.ex:2:2: B.g/0",
+  ]);
+  assert.strictEqual(hits.length, 2);
+  assert.deepStrictEqual(
+    hits.map((h) => `${h.severity} ${h.file}:${h.line}`),
+    ["warning lib/a.ex:1", "error lib/b.ex:2"]
   );
 });
 
@@ -713,6 +866,44 @@ test("go: packagePatternFor maps a file to a go test target", () => {
     goCore.packagePatternFor("/elsewhere/x.go", "/ws", dirname),
     "."
   );
+});
+
+test("go: testFunctionAtOffset ignores helpers that merely start with Test", () => {
+  // `go test` requires the character after the prefix to be non-lowercase, so
+  // TestingHelper is an ordinary function, not a test.
+  const source = [
+    "package demo",
+    "",
+    "func TestingHelper(t *testing.T) {}",
+    "",
+  ].join("\n");
+  assert.strictEqual(goCore.testFunctionAtOffset(source, source.length), null);
+
+  const exported = "package demo\n\nfunc Test_Alpha(t *testing.T) {}\n";
+  assert.strictEqual(
+    goCore.testFunctionAtOffset(exported, exported.length).name,
+    "Test_Alpha"
+  );
+});
+
+test("go: testFunctionAtOffset skips TestMain", () => {
+  // -run ^TestMain$ runs the whole suite, so TestMain is never a useful target.
+  const source = [
+    "package demo",
+    "",
+    "func TestAlpha(t *testing.T) {}",
+    "",
+    "func TestMain(m *testing.M) {}",
+    "",
+  ].join("\n");
+  const found = goCore.testFunctionAtOffset(source, source.length);
+  assert.strictEqual(found.name, "TestAlpha");
+});
+
+test("go: patternForDir maps a directory to a package pattern", () => {
+  assert.strictEqual(goCore.patternForDir("/ws", "/ws"), ".");
+  assert.strictEqual(goCore.patternForDir("/ws/cmd/api", "/ws"), "./cmd/api");
+  assert.strictEqual(goCore.patternForDir("/elsewhere", "/ws"), ".");
 });
 
 test("go: testFunctionAtOffset finds the enclosing test function", () => {
