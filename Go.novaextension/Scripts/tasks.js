@@ -49,6 +49,42 @@ function fsDeps() {
   };
 }
 
+/**
+ * Main-package scans, keyed by module root.
+ *
+ * findMainPackages recurses the module and reads a .go file per directory, and
+ * Nova's task provider is synchronous — there is no async escape hatch — so on
+ * a large module that I/O stalls the UI thread. provideTasks and every
+ * resolveTaskAction would otherwise repeat the identical walk.
+ *
+ * Only the scan is cached. The choice of target depends on the active editor
+ * and is recomputed every time (see core.selectRunTarget), so switching files
+ * between cmd/a and cmd/b still retargets Run immediately.
+ */
+const mainPackageCache = new Map();
+
+/**
+ * Short enough that a newly added cmd/<name> appears without restarting Nova,
+ * long enough that a burst of provideTasks calls costs one walk.
+ */
+const MAIN_SCAN_TTL_MS = 10000;
+
+function mainPackagesFor(moduleRoot, deps) {
+  const cached = mainPackageCache.get(moduleRoot);
+  const now = Date.now();
+  if (cached && now - cached.at < MAIN_SCAN_TTL_MS) {
+    return cached.mains;
+  }
+  const mains = core.findMainPackages(moduleRoot, deps);
+  mainPackageCache.set(moduleRoot, { mains, at: now });
+  return mains;
+}
+
+/** Drop cached scans; called when the workspace or a go.mod/go.work changes. */
+function invalidateMainPackages() {
+  mainPackageCache.clear();
+}
+
 /** Directory of the active document, or null. */
 function activeDir() {
   const editor = nova.workspace.activeTextEditor;
@@ -79,7 +115,12 @@ function resolveContext() {
   return {
     root: moduleRoot,
     workspaceFile: core.resolveWorkspaceFile(startDir, workspaceRoot, deps),
-    runTarget: core.resolveRunTarget(moduleRoot, startDir, deps),
+    runTarget: core.selectRunTarget(
+      mainPackagesFor(moduleRoot, deps),
+      moduleRoot,
+      startDir,
+      deps
+    ),
   };
 }
 
@@ -202,6 +243,9 @@ function registerTaskAssistant() {
  * cwd at run time precisely so correctness does not depend on it.
  */
 function reloadTasks() {
+  // A reload is triggered by exactly the events that can add or remove a main
+  // package, so the scan cache is dropped here rather than waiting out the TTL.
+  invalidateMainPackages();
   try {
     if (typeof nova.workspace.reloadTasks === "function") {
       nova.workspace.reloadTasks(ASSISTANT_ID);
@@ -218,4 +262,5 @@ module.exports = {
   reloadTasks,
   resolveContext,
   kindToArgs,
+  invalidateMainPackages,
 };

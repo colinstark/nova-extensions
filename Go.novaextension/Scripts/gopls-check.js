@@ -8,6 +8,8 @@
  * side went wrong, so warn once instead.
  */
 
+const core = require("./core.js");
+
 function expand(path) {
   return nova.path.expanduser(path);
 }
@@ -111,16 +113,13 @@ function runGoEnvGopath() {
         resolve([]);
         return;
       }
-      const lines = stdout
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
+      const { gobin, gopath } = core.parseGoEnvPaths(stdout);
       const found = [];
-      if (lines[0]) {
-        found.push(nova.path.join(lines[0], "gopls"));
+      if (gobin) {
+        found.push(nova.path.join(gobin, "gopls"));
       }
-      if (lines[1]) {
-        found.push(nova.path.join(lines[1], "bin", "gopls"));
+      if (gopath) {
+        found.push(nova.path.join(gopath, "bin", "gopls"));
       }
       resolve(found);
     });

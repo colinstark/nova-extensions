@@ -27,7 +27,10 @@
   gopls, and without this the loss is silent because highlighting, symbols, and
   offline completions keep working. Discovery checks GOBIN, GOPATH/bin,
   `~/go/bin`, Homebrew, `/usr/local/go/bin`, mise/asdf shims, and Nova Tools,
-  then falls back to asking `go env`.
+  then falls back to asking `go env`. The `go env GOBIN GOPATH` reply is read
+  positionally: an unset GOBIN — the default — prints a blank first line, and
+  collapsing it shifted GOPATH into GOBIN's slot, so the fallback probed
+  `$GOPATH/gopls` and never the real `$GOPATH/bin/gopls`.
 - Add `scripts/install-gopls-for-nova.sh`, which installs gopls, copies it
   where Nova's GUI process can see it, and extends the launchd PATH. It
   redirects the install to `$GOPATH/bin` when GOBIN points inside a
@@ -46,7 +49,14 @@
 - Replace only the region a format actually changed, instead of the whole
   document: the caret keeps its place, and an undone format no longer discards
   the entire buffer in one step.
-- Release each editor's save listener when its tab closes.
+- Release each editor's save listener when its tab closes, along with the
+  tab-close listener itself — otherwise closing tabs traded one retained
+  listener per editor for another.
+- Cache the main-package scan per module root. The scan recurses the module and
+  reads a file per directory, and Nova's task provider is synchronous, so
+  repeating it for every task-list build and every task run stalled the UI on a
+  large module. Only the scan is cached; which main package Run targets is
+  still recomputed from the active editor each time.
 - Fix every struct and interface appearing twice in the symbol list and Go to
   Symbol: an unconstrained `type_spec` rule matched them a second time on top
   of their own struct/interface rules.

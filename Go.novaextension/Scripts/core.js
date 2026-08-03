@@ -314,8 +314,25 @@ function findMainPackages(moduleRoot, deps, maxDepth) {
  * rather than a command that is guaranteed to fail.
  */
 function resolveRunTarget(moduleRoot, activeDir, deps, maxDepth) {
-  const mains = findMainPackages(moduleRoot, deps, maxDepth);
-  if (mains.length === 0) {
+  return selectRunTarget(
+    findMainPackages(moduleRoot, deps, maxDepth),
+    moduleRoot,
+    activeDir,
+    deps
+  );
+}
+
+/**
+ * Choose among already-scanned main packages.
+ *
+ * Split out from resolveRunTarget because the two halves age at completely
+ * different rates: the scan is filesystem I/O whose answer changes only when
+ * packages are added or removed, while the choice depends on the active
+ * editor and must never be stale. Callers that cache should cache `mains` and
+ * re-run this on every resolve.
+ */
+function selectRunTarget(mains, moduleRoot, activeDir, deps) {
+  if (!mains || mains.length === 0) {
     return null;
   }
   if (activeDir) {
@@ -371,6 +388,26 @@ function packagePatternFor(filePath, moduleRoot, dirname) {
     return "./" + dir.slice(prefix.length);
   }
   return ".";
+}
+
+/**
+ * Split `go env GOBIN GOPATH` output into its two values.
+ *
+ * `go env` answers positionally, one line per requested variable, and prints an
+ * *empty* line for an unset variable — GOBIN is unset by default. Discarding
+ * blank lines therefore shifts GOPATH into GOBIN's slot, which is how this
+ * previously ended up probing `$GOPATH/gopls` (never a real location) while
+ * never probing `$GOPATH/bin/gopls` (the actual default install target).
+ * Either value may be absent; only their position is meaningful.
+ */
+function parseGoEnvPaths(stdout) {
+  const lines = String(stdout === null || stdout === undefined ? "" : stdout)
+    .split("\n")
+    .map((line) => line.trim());
+  return {
+    gobin: lines[0] || null,
+    gopath: lines[1] || null,
+  };
 }
 
 /** Issue-matcher identifiers declared in extension.json */
@@ -532,9 +569,11 @@ module.exports = {
   buildGoRunArgs,
   findMainPackages,
   resolveRunTarget,
+  selectRunTarget,
   buildGoVetArgs,
   buildGoModTidyArgs,
   buildGoModDownloadArgs,
   buildGoGenerateArgs,
   packagePatternFor,
+  parseGoEnvPaths,
 };

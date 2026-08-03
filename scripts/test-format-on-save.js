@@ -1354,6 +1354,88 @@ test("env: survives a host with no environment at all", () => {
   });
 });
 
+// --- Run target: the expensive scan is cacheable, the choice is not ---
+
+test("go: selectRunTarget re-decides from an already-scanned list", () => {
+  const deps = { join: path.posix.join, dirname: path.posix.dirname };
+  const mains = ["./cmd/api", "./cmd/worker"];
+  // Same scan result, different active file: the answer must follow the editor.
+  assert.strictEqual(
+    goCore.selectRunTarget(mains, "/m", "/m/cmd/worker", deps),
+    "./cmd/worker"
+  );
+  assert.strictEqual(
+    goCore.selectRunTarget(mains, "/m", "/m/cmd/api", deps),
+    "./cmd/api"
+  );
+});
+
+test("go: selectRunTarget agrees with resolveRunTarget on the same module", () => {
+  const files = {
+    "/m/go.mod": "module m\n",
+    "/m/cmd/api/main.go": "package main\n",
+    "/m/internal/svc/svc.go": "package svc\n",
+  };
+  const fs = goFsDeps(files);
+  const plain = { join: path.posix.join, dirname: path.posix.dirname };
+  const mains = goCore.findMainPackages("/m", fs);
+  for (const active of ["/m/cmd/api", "/m/internal/svc", null]) {
+    assert.strictEqual(
+      goCore.selectRunTarget(mains, "/m", active, plain),
+      goCore.resolveRunTarget("/m", active, fs),
+      `active=${active}`
+    );
+  }
+});
+
+test("go: selectRunTarget declines on an empty scan", () => {
+  const deps = { join: path.posix.join, dirname: path.posix.dirname };
+  assert.strictEqual(goCore.selectRunTarget([], "/m", "/m", deps), null);
+  assert.strictEqual(goCore.selectRunTarget(null, "/m", "/m", deps), null);
+});
+
+// --- gopls discovery: `go env GOBIN GOPATH` is positional ---
+
+test("go: parseGoEnvPaths keeps GOBIN and GOPATH in their own slots", () => {
+  assert.deepStrictEqual(goCore.parseGoEnvPaths("/custom/bin\n/Users/x/go\n"), {
+    gobin: "/custom/bin",
+    gopath: "/Users/x/go",
+  });
+});
+
+test("go: parseGoEnvPaths reads an unset GOBIN as absent, not as GOPATH", () => {
+  // `go env GOBIN GOPATH` with GOBIN unset really does emit a leading blank
+  // line. Collapsing it would make GOPATH masquerade as GOBIN, and the only
+  // probed path would be $GOPATH/gopls instead of $GOPATH/bin/gopls.
+  assert.deepStrictEqual(goCore.parseGoEnvPaths("\n/Users/x/go\n"), {
+    gobin: null,
+    gopath: "/Users/x/go",
+  });
+});
+
+test("go: parseGoEnvPaths tolerates empty or missing output", () => {
+  assert.deepStrictEqual(goCore.parseGoEnvPaths(""), {
+    gobin: null,
+    gopath: null,
+  });
+  assert.deepStrictEqual(goCore.parseGoEnvPaths(undefined), {
+    gobin: null,
+    gopath: null,
+  });
+});
+
+test("go: gopls is looked for under GOPATH/bin when GOBIN is unset", () => {
+  const { gobin, gopath } = goCore.parseGoEnvPaths("\n/Users/x/go\n");
+  const candidates = [];
+  if (gobin) {
+    candidates.push(`${gobin}/gopls`);
+  }
+  if (gopath) {
+    candidates.push(`${gopath}/bin/gopls`);
+  }
+  assert.deepStrictEqual(candidates, ["/Users/x/go/bin/gopls"]);
+});
+
 if (process.exitCode) {
   process.exit(process.exitCode);
 }
