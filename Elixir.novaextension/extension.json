@@ -7,7 +7,7 @@
     "bugs": "https://github.com/colinstark/nova-extensions/issues",
     "repository": "https://github.com/colinstark/nova-extensions",
     "license": "MIT",
-    "categories": ["languages", "completions", "commands", "tasks"],
+    "categories": ["languages", "completions", "commands", "tasks", "clips"],
     "min_runtime": "14",
     "main": "main.js",
     "activationEvents": [

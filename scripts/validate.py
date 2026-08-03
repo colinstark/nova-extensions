@@ -510,6 +510,22 @@ def validate_clips(bundle: pathlib.Path) -> None:
     if not clips_path.exists():
         return
 
+    # Nova decides whether to read Clips.json from the manifest's categories,
+    # not from the file's presence — Nova's own Clips extension template
+    # declares categories: ["clips"]. Ship the file without the category and
+    # the clips simply never load, with no error in the Extension Console and
+    # nothing wrong in the file itself.
+    manifest_path = bundle / "extension.json"
+    try:
+        categories = json.loads(manifest_path.read_text()).get("categories")
+    except (OSError, json.JSONDecodeError):
+        categories = None
+    if isinstance(categories, list) and "clips" not in categories:
+        error(
+            f"{manifest_path}: ships Clips.json but categories lack 'clips'; "
+            "Nova will not load the clips"
+        )
+
     try:
         data = json.loads(clips_path.read_text())
     except json.JSONDecodeError as exc:
