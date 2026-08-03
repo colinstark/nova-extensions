@@ -1,0 +1,58 @@
+Compiling 1 file (.ex)
+Generated err app
+Running ExUnit with seed: 285526, max_cases: 20
+
+    warning: comparison between distinct types found:
+
+        left == right
+
+    given types:
+
+        dynamic(:ok) == :nope
+
+    where "left" (context ExUnit.Assertions) was given the type:
+
+        # type: dynamic(:ok)
+        # from: test/demo_test.exs:4
+        left = Demo.bar()
+
+    where "right" (context ExUnit.Assertions) was given the type:
+
+        # type: :nope
+        # from: test/demo_test.exs:4
+        right = :nope
+
+    While Elixir can compare across all types, you are comparing across types which are always disjoint, and the result is either always true or always false
+
+    type warning found at:
+    │
+  4 │     assert Demo.bar() == :nope
+    │                       ~
+    │
+    └─ test/demo_test.exs:4:23: DemoTest."test fails"/1
+
+
+
+  1) test fails (DemoTest)
+     test/demo_test.exs:3
+     Assertion with == failed
+     code:  assert Demo.bar() == :nope
+     left:  :ok
+     right: :nope
+     stacktrace:
+       test/demo_test.exs:4: (test)
+
+
+
+  2) test raises (DemoTest)
+     test/demo_test.exs:6
+     ** (RuntimeError) boom
+     code: raise "boom"
+     stacktrace:
+       test/demo_test.exs:7: (test)
+
+
+Finished in 0.01 seconds (0.00s async, 0.01s sync)
+
+Result: 0/2 passed
+Failed: 2 tests

@@ -1,0 +1,19 @@
+Compiling 1 file (.ex)
+    warning: variable "x" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+  5 │   def unused(x) do
+    │              ~
+    │
+    └─ lib/demo.ex:5:14: Demo.unused/1
+
+    error: undefined function nope/0 (expected Demo to define such a function or for it to be imported, but none are available)
+    │
+  3 │     nope()
+    │     ^^^^
+    │
+    └─ lib/demo.ex:3:5: Demo.bar/0
+
+
+== Compilation error in file lib/demo.ex ==
+** (CompileError) lib/demo.ex: cannot compile module Demo (errors have been logged)
+

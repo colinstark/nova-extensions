@@ -20,6 +20,7 @@ FORMAT_ON_SAVE_BUNDLES = {
             "main.js",
             "format-on-save.js",
             "core.js",
+            "env.js",
             "expert-check.js",
             "tasks.js",
             "commands.js",
@@ -27,15 +28,51 @@ FORMAT_ON_SAVE_BUNDLES = {
         "formatter_command": "mix",
         "require_commands": True,
         "require_tasks_category": True,
+        "required_commands": (
+            "elixir.testAtCursor",
+            "elixir.testFile",
+            "elixir.testProject",
+            "elixir.startIex",
+            "elixir.startIexPhoenix",
+            "elixir.startObserver",
+            "elixir.openMixExs",
+            "elixir.openFormatterExs",
+        ),
+        "required_matchers": (
+            "elixir-mix-compile",
+            "elixir-mix-error",
+            "elixir-mix-test",
+        ),
     },
     "Go.novaextension": {
         "preference_key": "go.format-on-save",
         "activation_languages": {"go"},
-        "optional_activation": set(),
-        "required_scripts": ("main.js", "format-on-save.js", "core.js"),
+        "optional_activation": {
+            "onLanguage:gomod",
+            "onLanguage:gowork",
+            "onWorkspaceContains:go.mod",
+        },
+        "required_scripts": (
+            "main.js",
+            "format-on-save.js",
+            "core.js",
+            "env.js",
+            "gopls-check.js",
+            "tasks.js",
+            "commands.js",
+        ),
         "formatter_command": "gofmt",
-        "require_commands": False,
-        "require_tasks_category": False,
+        "require_commands": True,
+        "require_tasks_category": True,
+        "required_commands": (
+            "go.testAtCursor",
+            "go.testPackage",
+            "go.testModule",
+            "go.vetModule",
+            "go.modTidy",
+            "go.openGoMod",
+        ),
+        "required_matchers": ("go-compile", "go-test"),
     },
 }
 
@@ -103,16 +140,7 @@ def validate_format_on_save_runtime(
                         )
                     else:
                         found_cmds.add(cmd)
-            required_cmds = {
-                "elixir.testAtCursor",
-                "elixir.testFile",
-                "elixir.testProject",
-                "elixir.startIex",
-                "elixir.startIexPhoenix",
-                "elixir.startObserver",
-                "elixir.openMixExs",
-                "elixir.openFormatterExs",
-            }
+            required_cmds = set(spec["required_commands"])
             missing_cmds = sorted(required_cmds - found_cmds)
             if missing_cmds:
                 error(
@@ -122,11 +150,43 @@ def validate_format_on_save_runtime(
 
         matchers = manifest.get("issueMatchers")
         if not isinstance(matchers, dict) or not matchers:
-            error(f"{manifest_path}: missing issueMatchers for Mix tasks")
+            error(f"{manifest_path}: missing issueMatchers for tasks")
         else:
-            for name in ("elixir-mix-compile", "elixir-mix-test"):
-                if name not in matchers:
+            for name in spec["required_matchers"]:
+                matcher = matchers.get(name)
+                if matcher is None:
                     error(f"{manifest_path}: missing issueMatcher {name}")
+                    continue
+                # Nova's own validator does not inspect issueMatcher contents,
+                # so these shape checks live here. Patterns must stay
+                # single-line: the multiline/array form is unverified against
+                # Nova, and Elixir's diagnostic blocks have a variable height
+                # between the message header and the `└─` location line.
+                pattern = matcher.get("pattern")
+                if isinstance(pattern, list):
+                    error(
+                        f"{manifest_path}: {name} pattern must be a single-line "
+                        "object, not a multiline array"
+                    )
+                    continue
+                if not isinstance(pattern, dict):
+                    error(f"{manifest_path}: {name} pattern must be an object")
+                    continue
+                if not pattern.get("regexp"):
+                    error(f"{manifest_path}: {name} pattern needs a regexp")
+                for field in ("file", "line", "message"):
+                    if not isinstance(pattern.get(field), int):
+                        error(
+                            f"{manifest_path}: {name} pattern needs an integer "
+                            f"capture index for {field}"
+                        )
+                if pattern.get("message") == pattern.get("file"):
+                    error(
+                        f"{manifest_path}: {name} reuses the file capture as "
+                        "message; issues would be labelled with a bare path"
+                    )
+                if pattern.get("severity") not in ("error", "warning", "info"):
+                    error(f"{manifest_path}: {name} has an invalid severity")
 
     entitlements = manifest.get("entitlements")
     if not isinstance(entitlements, dict):
@@ -226,11 +286,26 @@ def validate_format_on_save_runtime(
         ):
             error(f"{core_path}: missing preference key {preference_key}")
         formatter = spec["formatter_command"]
-        if formatter not in core_text and formatter not in (
-            scripts_dir / "format-on-save.js"
-        ).read_text():
+        format_text = (scripts_dir / "format-on-save.js").read_text()
+        if formatter not in core_text and formatter not in format_text:
             error(
                 f"{scripts_dir}: format-on-save must invoke {formatter}"
+            )
+
+    # Every spawn must carry an explicit PATH. Nova's GUI environment is
+    # /usr/bin:/bin:/usr/sbin:/sbin, where no mise, asdf, Homebrew or Go
+    # toolchain install is visible; format on save silently regressed to
+    # "command not found" the last time this was left to the inherited env.
+    for script_name in ("format-on-save.js", "commands.js", "tasks.js"):
+        script_path = scripts_dir / script_name
+        if not script_path.exists():
+            continue
+        text = script_path.read_text()
+        spawns = "new Process(" in text or "TaskProcessAction(" in text
+        if spawns and "env:" not in text:
+            error(
+                f"{script_path}: spawns a process without an explicit env; "
+                "use env.js so PATH covers version managers"
             )
 
 

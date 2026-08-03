@@ -1,5 +1,13 @@
+defmodule NovaFixture.Greeter do
+  @moduledoc "Behaviour implemented by NovaFixture.Demo, so `@impl` is real."
+
+  @callback greeting(String.t()) :: String.t()
+end
+
 defmodule NovaFixture.Demo do
   @moduledoc "Exercises highlighting, symbols, folding, and completion."
+
+  @behaviour NovaFixture.Greeter
 
   defstruct name: nil, enabled: true, retries: 3, ratio: 1.5
 
@@ -12,8 +20,12 @@ defmodule NovaFixture.Demo do
   @spec greeting(String.t()) :: String.t()
   @impl true
   def greeting(name) when is_binary(name) do
-    "Hello, #{name}"
+    "Hello, #{normalize(name)}"
   end
+
+  # Keeps @typep referenced: a private type is only "used" via a spec.
+  @spec normalize(internal_name()) :: name()
+  defp normalize(value), do: String.trim(value)
 
   def classify(value) do
     case value do

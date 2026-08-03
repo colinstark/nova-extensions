@@ -46,7 +46,26 @@ Until the log shows `Engine initialized for project <name>`, Expert ignores
 hover/completion with `before engine … Ignoring` — that is expected, not a
 syntax-extension bug.
 
-If Nova 14 rejects the managed gopls package, install the pinned version:
+## gopls install for Nova (recommended)
+
+Same GUI `PATH` problem as Expert, with an extra wrinkle: `go install` writes to
+`GOBIN`, which mise and asdf often point inside the toolchain directory — so
+gopls disappears on the next Go upgrade and Nova never sees it either way.
+
+From the monorepo root:
+
+```sh
+scripts/install-gopls-for-nova.sh
+# to reinstall over an existing binary:
+GOPLS_FORCE_INSTALL=1 scripts/install-gopls-for-nova.sh
+```
+
+That redirects a managed-toolchain `GOBIN` to `$GOPATH/bin`, copies gopls into
+`~/.local/bin` and Nova's `Tools/bin`, and extends the launchd `PATH`. Then
+**Cmd-Q Nova** and reopen a Go module.
+
+If Nova 14 rejects the managed gopls package, install the pinned version by
+hand:
 
 ```sh
 go install golang.org/x/tools/gopls@v0.23.0

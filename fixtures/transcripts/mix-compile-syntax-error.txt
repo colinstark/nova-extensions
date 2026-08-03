@@ -1,0 +1,14 @@
+Compiling 2 files (.ex)
+
+== Compilation error in file lib/bad.ex ==
+** (MismatchedDelimiterError) mismatched delimiter found on lib/bad.ex:4:1:
+    error: unexpected reserved word: end
+    │
+  2 │   def foo( do
+    │          └ unclosed delimiter
+  3 │   end
+  4 │ end
+    │ └ mismatched closing delimiter (expected ")")
+    │
+    └─ lib/bad.ex:4:1
+    (elixir 1.20.0) lib/kernel/parallel_compiler.ex:548: anonymous fn/5 in Kernel.ParallelCompiler.spawn_workers/8

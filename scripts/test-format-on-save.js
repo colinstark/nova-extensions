@@ -415,21 +415,577 @@ test("elixir: buildToolPath expands and joins", () => {
   assert.ok(pathStr.endsWith("/custom/bin") || pathStr.includes("/custom/bin"));
 });
 
-test("elixir: issue matcher patterns match sample Mix output", () => {
-  const compile =
-    /^\*\* \([^)]+\) ([^:]+):(\d+):\s*(.+)$/;
-  const m = "** (CompileError) lib/demo.ex:10: undefined function".match(
-    compile
-  );
-  assert.ok(m);
-  assert.strictEqual(m[1], "lib/demo.ex");
-  assert.strictEqual(m[2], "10");
+// --- Issue matchers, driven by the real manifest and real Mix transcripts ---
+//
+// These regexes are read straight out of extension.json and replayed line by
+// line over transcripts captured from `mix compile` / `mix test`. Nova's own
+// validator does not check issueMatcher contents at all (it accepts a bogus
+// severity and a string capture index), so this is the only gate on them.
+// Matchers must stay single-line: Nova's multiline/array form is undocumented
+// here and unverified, and the diagnostic block between an Elixir header and
+// its `└─` location line has a variable height anyway.
 
-  const testLoc = /^\s+((?:test|lib)\/[^:]+\.exs):(\d+)\s*$/;
-  const t = "     test/demo_test.exs:12".match(testLoc);
-  assert.ok(t);
-  assert.strictEqual(t[1], "test/demo_test.exs");
-  assert.strictEqual(t[2], "12");
+const ELIXIR_MANIFEST = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "Elixir.novaextension/extension.json"), "utf8")
+);
+const GO_MANIFEST = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "Go.novaextension/extension.json"), "utf8")
+);
+
+function matcherFrom(manifest, name) {
+  const matcher = manifest.issueMatchers[name];
+  assert.ok(matcher, `missing issueMatcher ${name}`);
+  assert.ok(
+    !Array.isArray(matcher.pattern),
+    `${name}: pattern must stay a single-line object, not an array`
+  );
+  return matcher.pattern;
+}
+
+function goMatcherFor(name) {
+  return matcherFrom(GO_MANIFEST, name);
+}
+
+function matcherFor(name) {
+  const matcher = ELIXIR_MANIFEST.issueMatchers[name];
+  assert.ok(matcher, `missing issueMatcher ${name}`);
+  assert.ok(
+    !Array.isArray(matcher.pattern),
+    `${name}: pattern must stay a single-line object, not an array`
+  );
+  return matcher.pattern;
+}
+
+function transcript(name) {
+  return fs
+    .readFileSync(path.join(ROOT, "fixtures/transcripts", name), "utf8")
+    .split("\n");
+}
+
+/** Every line of `lines` that `pattern` matches, mapped to its captures. */
+function applyMatcher(pattern, lines) {
+  const regexp = new RegExp(pattern.regexp);
+  const hits = [];
+  for (const line of lines) {
+    const m = line.match(regexp);
+    if (!m) {
+      continue;
+    }
+    hits.push({
+      file: m[pattern.file],
+      line: m[pattern.line],
+      column: pattern.column ? m[pattern.column] : undefined,
+      message: m[pattern.message],
+      code: pattern.code ? m[pattern.code] : undefined,
+    });
+  }
+  return hits;
+}
+
+test("elixir: compile matcher locates modern diagnostics (Elixir 1.15+ block form)", () => {
+  const hits = applyMatcher(
+    matcherFor("elixir-mix-compile"),
+    transcript("mix-compile-diagnostics.txt")
+  );
+  assert.strictEqual(hits.length, 2, "expected the warning and the error");
+
+  assert.deepStrictEqual(
+    { file: hits[0].file, line: hits[0].line, column: hits[0].column },
+    { file: "lib/demo.ex", line: "5", column: "14" }
+  );
+  assert.deepStrictEqual(
+    { file: hits[1].file, line: hits[1].line, column: hits[1].column },
+    { file: "lib/demo.ex", line: "3", column: "5" }
+  );
+  // Every issue needs a non-empty message; the old matcher reused the file
+  // capture and rendered issues labelled with nothing but a path.
+  for (const hit of hits) {
+    assert.ok(hit.message && hit.message.length > 0);
+    assert.notStrictEqual(hit.message, hit.file);
+  }
+});
+
+test("elixir: compile matcher handles a location line with no trailing symbol", () => {
+  const hits = applyMatcher(
+    matcherFor("elixir-mix-compile"),
+    transcript("mix-compile-syntax-error.txt")
+  );
+  assert.strictEqual(hits.length, 1);
+  assert.deepStrictEqual(
+    { file: hits[0].file, line: hits[0].line, column: hits[0].column },
+    { file: "lib/bad.ex", line: "4", column: "1" }
+  );
+});
+
+test("elixir: error matcher locates ** (SomeError) forms", () => {
+  const pattern = matcherFor("elixir-mix-error");
+
+  const syntax = applyMatcher(pattern, transcript("mix-compile-syntax-error.txt"));
+  assert.strictEqual(syntax.length, 1);
+  assert.strictEqual(syntax[0].file, "lib/bad.ex");
+  assert.strictEqual(syntax[0].line, "4");
+  assert.strictEqual(syntax[0].column, "1");
+  assert.strictEqual(syntax[0].code, "MismatchedDelimiterError");
+  assert.ok(syntax[0].message.includes("mismatched delimiter"));
+
+  // Legacy trailing-message form stays supported.
+  const legacy = applyMatcher(pattern, [
+    "** (CompileError) lib/demo.ex:10: undefined function",
+  ]);
+  assert.strictEqual(legacy.length, 1);
+  assert.strictEqual(legacy[0].file, "lib/demo.ex");
+  assert.strictEqual(legacy[0].line, "10");
+  assert.ok(legacy[0].message.includes("undefined function"));
+
+  // A `** (CompileError) file: msg` line with no line number is not locatable
+  // and must not produce an issue pointing at line "undefined".
+  const noLine = applyMatcher(pattern, [
+    "** (CompileError) lib/demo.ex: cannot compile module Demo (errors have been logged)",
+  ]);
+  assert.strictEqual(noLine.length, 0);
+});
+
+test("elixir: error matcher ignores indented runtime exception lines", () => {
+  // ExUnit prints "     ** (RuntimeError) boom" inside a failure body; it has
+  // no location and must not be picked up.
+  const hits = applyMatcher(matcherFor("elixir-mix-error"), [
+    "     ** (RuntimeError) boom",
+  ]);
+  assert.strictEqual(hits.length, 0);
+});
+
+test("elixir: test matcher locates ExUnit failures, not stacktrace or type-warning noise", () => {
+  const hits = applyMatcher(
+    matcherFor("elixir-mix-test"),
+    transcript("mix-test-failures.txt")
+  );
+  assert.strictEqual(hits.length, 2, "one location per reported failure");
+  assert.deepStrictEqual(
+    hits.map((h) => `${h.file}:${h.line}`),
+    ["test/demo_test.exs:3", "test/demo_test.exs:6"]
+  );
+
+  // Must not also match "       test/demo_test.exs:4: (test)" (stacktrace) or
+  // "        # from: test/demo_test.exs:4" (type warning body).
+  const noise = applyMatcher(matcherFor("elixir-mix-test"), [
+    "       test/demo_test.exs:4: (test)",
+    "        # from: test/demo_test.exs:4",
+  ]);
+  assert.strictEqual(noise.length, 0);
+});
+
+test("elixir: core matcher lists reference matchers the manifest declares", () => {
+  const declared = Object.keys(ELIXIR_MANIFEST.issueMatchers);
+  for (const name of elixirCore.MATCHERS_COMPILE.concat(
+    elixirCore.MATCHERS_TEST
+  )) {
+    assert.ok(declared.includes(name), `core references undeclared ${name}`);
+  }
+});
+
+// --- Go issue matchers, against real `go build` / `go vet` / `go test` output ---
+
+test("go: compile matcher locates build errors in root and sub packages", () => {
+  const hits = applyMatcher(
+    goMatcherFor("go-compile"),
+    transcript("go-build-errors.txt")
+  );
+  assert.strictEqual(hits.length, 3);
+
+  // Subpackage paths arrive relative to the module root, which is the task cwd.
+  assert.deepStrictEqual(
+    { file: hits[0].file, line: hits[0].line, column: hits[0].column },
+    { file: "sub/sub.go", line: "4", column: "9" }
+  );
+  // Root-package paths arrive with a `./` prefix that must be stripped.
+  assert.strictEqual(hits[1].file, "main.go");
+  assert.strictEqual(hits[1].line, "6");
+  assert.strictEqual(hits[2].file, "main.go");
+
+  for (const hit of hits) {
+    assert.ok(hit.message && hit.message.length > 0);
+    assert.notStrictEqual(hit.message, hit.file);
+  }
+  assert.ok(hits[1].message.includes("declared and not used"));
+});
+
+test("go: compile matcher handles vet diagnostics and the `vet:` prefix", () => {
+  const hits = applyMatcher(
+    goMatcherFor("go-compile"),
+    transcript("go-vet-diagnostics.txt")
+  );
+  assert.strictEqual(hits.length, 2);
+  assert.strictEqual(hits[0].file, "main.go");
+  assert.strictEqual(hits[0].line, "6");
+  assert.ok(hits[0].message.includes("Printf format %d"));
+  assert.strictEqual(hits[1].file, "sub/sub.go");
+
+  // `go vet` sometimes prefixes the first diagnostic with "vet: ".
+  const prefixed = applyMatcher(goMatcherFor("go-compile"), [
+    "vet: sub/deep/deep.go:5:9: cannot use \"string\" as int value",
+  ]);
+  assert.strictEqual(prefixed.length, 1);
+  assert.strictEqual(prefixed[0].file, "sub/deep/deep.go");
+  assert.strictEqual(prefixed[0].line, "5");
+  assert.strictEqual(prefixed[0].column, "9");
+});
+
+test("go: compile matcher ignores package header lines", () => {
+  // `# example.com/goerr` and `# [example.com/goerr]` precede each group.
+  const hits = applyMatcher(goMatcherFor("go-compile"), [
+    "# example.com/goerr",
+    "# [example.com/goerr]",
+    "FAIL\texample.com/goerr\t0.405s",
+    "ok  \texample.com/goerr\t0.112s",
+  ]);
+  assert.strictEqual(hits.length, 0);
+});
+
+test("go: test matcher locates failures with absolute -fullpath paths", () => {
+  const hits = applyMatcher(
+    goMatcherFor("go-test"),
+    transcript("go-test-failures.txt")
+  );
+  assert.strictEqual(hits.length, 2);
+  assert.deepStrictEqual(
+    hits.map((h) => `${h.file}:${h.line}`),
+    [
+      "/workspace/gofixture/main_test.go:7",
+      "/workspace/gofixture/sub/sub_test.go:7",
+    ]
+  );
+  assert.ok(hits[0].message.includes("want 4"));
+});
+
+test("go: test argv always passes -fullpath", () => {
+  // Without -fullpath a subpackage failure prints a bare `sub_test.go:7`,
+  // which resolves against the module root — the wrong file, or none.
+  assert.deepStrictEqual(goCore.buildGoTestArgs(), [
+    "go",
+    "test",
+    "-fullpath",
+    "./...",
+  ]);
+  assert.deepStrictEqual(goCore.buildGoTestArgs("./sub"), [
+    "go",
+    "test",
+    "-fullpath",
+    "./sub",
+  ]);
+  assert.ok(goCore.buildGoTestRunArgs("TestFoo", ".").includes("-fullpath"));
+});
+
+test("go: core matcher lists reference matchers the manifest declares", () => {
+  const declared = Object.keys(GO_MANIFEST.issueMatchers);
+  for (const name of goCore.MATCHERS_BUILD.concat(goCore.MATCHERS_TEST)) {
+    assert.ok(declared.includes(name), `core references undeclared ${name}`);
+  }
+});
+
+// --- Go module detection, test-function scanning, argv ---
+
+test("go: resolveModuleRoot finds the nearest go.mod", () => {
+  const deps = posixDeps(["/ws/go.mod", "/ws/sub/go.mod"]);
+  assert.strictEqual(
+    goCore.resolveModuleRoot("/ws/sub/pkg", "/ws", deps),
+    "/ws/sub"
+  );
+  assert.strictEqual(goCore.resolveModuleRoot("/ws/other", "/ws", deps), "/ws");
+});
+
+test("go: resolveModuleRoot returns null without a go.mod", () => {
+  const deps = posixDeps(["/ws/README.md"]);
+  assert.strictEqual(goCore.resolveModuleRoot("/ws/pkg", "/ws", deps), null);
+});
+
+test("go: packagePatternFor maps a file to a go test target", () => {
+  const dirname = path.posix.dirname;
+  assert.strictEqual(
+    goCore.packagePatternFor("/ws/main.go", "/ws", dirname),
+    "."
+  );
+  assert.strictEqual(
+    goCore.packagePatternFor("/ws/sub/deep/x.go", "/ws", dirname),
+    "./sub/deep"
+  );
+  // A file outside the module falls back to the module itself.
+  assert.strictEqual(
+    goCore.packagePatternFor("/elsewhere/x.go", "/ws", dirname),
+    "."
+  );
+});
+
+test("go: testFunctionAtOffset finds the enclosing test function", () => {
+  const source = [
+    "package main", // 0
+    "", // 1
+    "import \"testing\"", // 2
+    "", // 3
+    "func TestAlpha(t *testing.T) {", // 4
+    "\tt.Log(\"a\")", // 5
+    "}", // 6
+    "", // 7
+    "func TestBeta(t *testing.T) {", // 8
+    "\tt.Log(\"b\")", // 9
+    "}", // 10
+    "", // 11
+    "func BenchmarkGamma(b *testing.B) {", // 12
+    "}", // 13
+  ].join("\n");
+
+  const inAlpha = source.indexOf("t.Log(\"a\")");
+  assert.deepStrictEqual(goCore.testFunctionAtOffset(source, inAlpha), {
+    name: "TestAlpha",
+    kind: "test",
+  });
+
+  const inBeta = source.indexOf("t.Log(\"b\")");
+  assert.strictEqual(goCore.testFunctionAtOffset(source, inBeta).name, "TestBeta");
+
+  const inBench = source.indexOf("BenchmarkGamma");
+  assert.deepStrictEqual(goCore.testFunctionAtOffset(source, inBench), {
+    name: "BenchmarkGamma",
+    kind: "benchmark",
+  });
+
+  // Above every test function there is nothing to run.
+  assert.strictEqual(goCore.testFunctionAtOffset(source, 5), null);
+});
+
+test("go: test run patterns are anchored", () => {
+  // Unanchored, `-run TestFoo` would also run TestFooBar.
+  assert.strictEqual(goCore.buildTestRunPattern("TestFoo"), "^TestFoo$");
+  const args = goCore.buildGoTestRunArgs("TestFoo", "./sub");
+  assert.deepStrictEqual(args, [
+    "go",
+    "test",
+    "-fullpath",
+    "-run",
+    "^TestFoo$",
+    "./sub",
+  ]);
+});
+
+test("go: benchmarks use -bench and suppress ordinary tests", () => {
+  const args = goCore.buildGoTestRunArgs("BenchmarkAdd", ".");
+  assert.deepStrictEqual(args, [
+    "go",
+    "test",
+    "-fullpath",
+    "-bench",
+    "^BenchmarkAdd$",
+    "-run",
+    "^$",
+    ".",
+  ]);
+});
+
+// --- Task kinds carry the matchers their output actually produces ---
+//
+// tasks.js touches no Nova API at module load or inside kindToArgs, so the
+// mapping can be asserted directly.
+
+const elixirTasks = require(
+  path.join(ROOT, "Elixir.novaextension/Scripts/tasks.js")
+);
+const goTasks = require(path.join(ROOT, "Go.novaextension/Scripts/tasks.js"));
+
+test("elixir: boot-compiling tasks attach the compile matchers", () => {
+  // iex -S mix, phx.server and Observer all compile on boot and print the same
+  // diagnostics `mix compile` does; without matchers an identical error is
+  // clickable from Build and silent from Run.
+  for (const kind of ["iex", "iex-phoenix", "phx-server", "observer"]) {
+    const mapped = elixirTasks.kindToArgs(kind);
+    assert.ok(mapped, `unknown kind ${kind}`);
+    assert.deepStrictEqual(
+      mapped.matchers,
+      elixirCore.MATCHERS_COMPILE,
+      `${kind} must attach the compile matchers`
+    );
+  }
+});
+
+test("elixir: format-check stays deliberately matcher-less", () => {
+  // Its paths are ANSI-coloured and carry no line numbers; see tasks.js.
+  assert.deepStrictEqual(elixirTasks.kindToArgs("format-check").matchers, []);
+});
+
+test("go: build, run, vet and test kinds attach matchers", () => {
+  assert.deepStrictEqual(
+    goTasks.kindToArgs("build").matchers,
+    goCore.MATCHERS_BUILD
+  );
+  assert.deepStrictEqual(
+    goTasks.kindToArgs("run", "./cmd/app").matchers,
+    goCore.MATCHERS_BUILD
+  );
+  assert.deepStrictEqual(
+    goTasks.kindToArgs("vet").matchers,
+    goCore.MATCHERS_BUILD
+  );
+  assert.deepStrictEqual(
+    goTasks.kindToArgs("test").matchers,
+    goCore.MATCHERS_TEST
+  );
+});
+
+test("go: the run kind targets the resolved main package", () => {
+  assert.deepStrictEqual(goTasks.kindToArgs("run", "./cmd/app").args, [
+    "go",
+    "run",
+    "./cmd/app",
+  ]);
+});
+
+// --- `go run` main-package resolution ---
+
+/** Filesystem stub over a { path: contents } map, for findMainPackages. */
+function goFsDeps(files) {
+  const dirs = new Set();
+  for (const p of Object.keys(files)) {
+    let d = path.posix.dirname(p);
+    while (d && d !== "/" && d !== ".") {
+      dirs.add(d);
+      d = path.posix.dirname(d);
+    }
+  }
+  return {
+    join: path.posix.join,
+    dirname: path.posix.dirname,
+    isDirectory: (p) => dirs.has(p),
+    readText: (p) => files[p],
+    listdir: (p) => {
+      const out = new Set();
+      for (const f of Object.keys(files)) {
+        if (f.startsWith(p === "/" ? "/" : p + "/")) {
+          out.add(f.slice((p === "/" ? 1 : p.length + 1)).split("/")[0]);
+        }
+      }
+      for (const d of dirs) {
+        if (d.startsWith(p === "/" ? "/" : p + "/")) {
+          out.add(d.slice((p === "/" ? 1 : p.length + 1)).split("/")[0]);
+        }
+      }
+      return [...out];
+    },
+  };
+}
+
+test("go: findMainPackages locates a cmd/ layout binary", () => {
+  const deps = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/internal/svc/svc.go": "package svc\n",
+    "/m/cmd/app/main.go": "package main\n\nfunc main() {}\n",
+  });
+  assert.deepStrictEqual(goCore.findMainPackages("/m", deps), ["./cmd/app"]);
+});
+
+test("go: findMainPackages finds a root main package", () => {
+  const deps = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/main.go": "package main\n",
+  });
+  assert.deepStrictEqual(goCore.findMainPackages("/m", deps), ["."]);
+});
+
+test("go: findMainPackages ignores vendor, testdata, and dotted dirs", () => {
+  const deps = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/vendor/x/main.go": "package main\n",
+    "/m/testdata/y/main.go": "package main\n",
+    "/m/.hidden/z/main.go": "package main\n",
+    "/m/_ignored/w/main.go": "package main\n",
+    "/m/cmd/real/main.go": "package main\n",
+  });
+  assert.deepStrictEqual(goCore.findMainPackages("/m", deps), ["./cmd/real"]);
+});
+
+test("go: findMainPackages ignores _test.go files when deciding a package", () => {
+  const deps = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    // A library package whose only main-looking file is a test helper.
+    "/m/lib/lib_test.go": "package main\n",
+    "/m/lib/lib.go": "package lib\n",
+  });
+  assert.deepStrictEqual(goCore.findMainPackages("/m", deps), []);
+});
+
+test("go: resolveRunTarget prefers the package holding the active file", () => {
+  const deps = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/cmd/api/main.go": "package main\n",
+    "/m/cmd/worker/main.go": "package main\n",
+  });
+  assert.strictEqual(
+    goCore.resolveRunTarget("/m", "/m/cmd/worker", deps),
+    "./cmd/worker"
+  );
+  assert.strictEqual(
+    goCore.resolveRunTarget("/m", "/m/cmd/api", deps),
+    "./cmd/api"
+  );
+});
+
+test("go: resolveRunTarget picks a lone binary regardless of the active file", () => {
+  const deps = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/cmd/app/main.go": "package main\n",
+    "/m/internal/svc/svc.go": "package svc\n",
+  });
+  assert.strictEqual(
+    goCore.resolveRunTarget("/m", "/m/internal/svc", deps),
+    "./cmd/app"
+  );
+});
+
+test("go: resolveRunTarget declines when it cannot decide", () => {
+  // Two binaries, active file in neither: guessing would run the wrong one.
+  const ambiguous = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/cmd/api/main.go": "package main\n",
+    "/m/cmd/worker/main.go": "package main\n",
+    "/m/internal/svc/svc.go": "package svc\n",
+  });
+  assert.strictEqual(
+    goCore.resolveRunTarget("/m", "/m/internal/svc", ambiguous),
+    null
+  );
+
+  // A library-only module has nothing to run at all.
+  const libOnly = goFsDeps({
+    "/m/go.mod": "module example.com/m\n",
+    "/m/lib.go": "package lib\n",
+  });
+  assert.strictEqual(goCore.resolveRunTarget("/m", "/m", libOnly), null);
+});
+
+test("go: buildGoRunArgs targets the resolved package", () => {
+  assert.deepStrictEqual(goCore.buildGoRunArgs("./cmd/app"), [
+    "go",
+    "run",
+    "./cmd/app",
+  ]);
+  assert.deepStrictEqual(goCore.buildGoRunArgs(), ["go", "run", "."]);
+});
+
+test("go: argv builders are discrete env args", () => {
+  for (const args of [
+    goCore.buildGoBuildArgs(),
+    goCore.buildGoRunArgs(),
+    goCore.buildGoVetArgs(),
+    goCore.buildGoModTidyArgs(),
+    goCore.buildGoModDownloadArgs(),
+    goCore.buildGoGenerateArgs(),
+    goCore.buildGoTestArgs(),
+  ]) {
+    assert.ok(Array.isArray(args) && args.length > 0);
+    assert.strictEqual(args[0], "go");
+    for (const arg of args) {
+      assert.strictEqual(typeof arg, "string");
+      // No shell involved, so nothing may be pre-joined with spaces.
+      assert.ok(!/\s/.test(arg), `argument must not contain spaces: ${arg}`);
+    }
+  }
 });
 
 // --- Live formatter smoke tests (optional if tools missing) ---
@@ -529,6 +1085,273 @@ end
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+// --- Mix progress output must never reach the buffer ---
+
+test("elixir: looksLikeMixNoise flags Mix progress lines", () => {
+  const original = "def foo, do: 1\n";
+  assert.strictEqual(
+    elixirCore.looksLikeMixNoise(
+      "==> plug1\nCompiling 1 file (.ex)\nGenerated plug1 app\ndef foo, do: 1\n",
+      original
+    ),
+    true
+  );
+  assert.strictEqual(
+    elixirCore.looksLikeMixNoise("Compiling 12 files (.ex)\ndef foo\n", original),
+    true
+  );
+  assert.strictEqual(
+    elixirCore.looksLikeMixNoise("def foo, do: 1\n", original),
+    false
+  );
+});
+
+test("elixir: looksLikeMixNoise keeps markup that legitimately looks like Mix output", () => {
+  // A .heex or .eex buffer may genuinely start with such a line; when the
+  // original started the same way it is content, not noise.
+  const original = "==> plug1\n<p>hi</p>\n";
+  assert.strictEqual(
+    elixirCore.looksLikeMixNoise("==> plug1\n<p>hi</p>\n", original),
+    false
+  );
+});
+
+test("elixir: MIX_QUIET keeps formatter-plugin compile output off stdout", () => {
+  const which = spawnSync("which", ["mix"], { encoding: "utf8" });
+  if (which.status !== 0) {
+    console.log("skip - mix not on PATH");
+    return;
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nova-quiet-"));
+  try {
+    // A formatter plugin forces `mix format` to load and compile the project,
+    // which is what pushes "==> dep / Compiling ..." onto stdout.
+    const plugin = path.join(tmp, "plugin");
+    fs.mkdirSync(path.join(plugin, "lib"), { recursive: true });
+    fs.writeFileSync(
+      path.join(plugin, "mix.exs"),
+      `defmodule NovaPlugin.MixProject do
+  use Mix.Project
+  def project, do: [app: :nova_plugin, version: "0.1.0"]
+end
+`
+    );
+    fs.writeFileSync(
+      path.join(plugin, "lib/plugin.ex"),
+      `defmodule NovaNoopFormatter do
+  @behaviour Mix.Tasks.Format
+  def features(_opts), do: [extensions: [".ex", ".exs"]]
+  def format(contents, _opts), do: contents
+end
+`
+    );
+    fs.writeFileSync(
+      path.join(tmp, "mix.exs"),
+      `defmodule NovaHost.MixProject do
+  use Mix.Project
+  def project,
+    do: [
+      app: :nova_host,
+      version: "0.1.0",
+      deps: [{:nova_plugin, path: "plugin"}]
+    ]
+end
+`
+    );
+    fs.writeFileSync(
+      path.join(tmp, ".formatter.exs"),
+      `[plugins: [NovaNoopFormatter], inputs: ["lib/**/*.ex"]]\n`
+    );
+    fs.mkdirSync(path.join(tmp, "lib"), { recursive: true });
+
+    const args = elixirCore.buildMixFormatArgs(path.join(tmp, "lib/demo.ex"));
+    const run = (env) =>
+      spawnSync(args[0], args.slice(1), {
+        input: "def foo, do: 1\n",
+        encoding: "utf8",
+        cwd: tmp,
+        env: Object.assign({}, process.env, env),
+      });
+
+    const noisy = run({});
+    if (noisy.status !== 0) {
+      console.log("skip - could not build the plugin fixture");
+      return;
+    }
+    // Sanity check: without MIX_QUIET this really does corrupt the output.
+    assert.strictEqual(
+      elixirCore.looksLikeMixNoise(noisy.stdout, "def foo, do: 1\n"),
+      true,
+      "fixture no longer reproduces Mix stdout noise; the guard is untested"
+    );
+
+    fs.rmSync(path.join(tmp, "_build"), { recursive: true, force: true });
+    const quiet = run(elixirCore.FORMAT_ENV_EXTRA);
+    assert.strictEqual(quiet.status, 0, quiet.stderr);
+    assert.strictEqual(
+      elixirCore.looksLikeMixNoise(quiet.stdout, "def foo, do: 1\n"),
+      false,
+      `MIX_QUIET did not suppress Mix output: ${JSON.stringify(quiet.stdout)}`
+    );
+    assert.strictEqual(quiet.stdout, "def foo, do: 1\n");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// --- Minimal replacement range / caret mapping ---
+
+for (const [label, core] of [
+  ["elixir", elixirCore],
+  ["go", goCore],
+]) {
+  test(`${label}: computeReplacement narrows to the changed region`, () => {
+    const original = "alpha\nbravo\ncharlie\n";
+    const formatted = "alpha\nBRAVO\ncharlie\n";
+    const replacement = core.computeReplacement(original, formatted);
+    assert.deepStrictEqual(replacement, {
+      start: 6,
+      end: 11,
+      text: "BRAVO",
+    });
+    // Applying it must reproduce the formatter output exactly.
+    assert.strictEqual(
+      original.slice(0, replacement.start) +
+        replacement.text +
+        original.slice(replacement.end),
+      formatted
+    );
+  });
+
+  test(`${label}: computeReplacement returns null when nothing changed`, () => {
+    assert.strictEqual(core.computeReplacement("same\n", "same\n"), null);
+    assert.strictEqual(core.computeReplacement("same\n", null), null);
+  });
+
+  test(`${label}: computeReplacement never splits a surrogate pair`, () => {
+    // Emoji share a leading high surrogate, so a naive prefix scan stops
+    // between the two code units and slices a broken character.
+    const original = "x = \u{1F600}\n";
+    const formatted = "x = \u{1F601}\n";
+    const replacement = core.computeReplacement(original, formatted);
+    assert.strictEqual(
+      original.slice(0, replacement.start) +
+        replacement.text +
+        original.slice(replacement.end),
+      formatted
+    );
+    assert.ok(
+      !/[\uD800-\uDBFF]$/.test(original.slice(0, replacement.start)),
+      "prefix ended on a lone high surrogate"
+    );
+  });
+
+  test(`${label}: caret maps across a replacement`, () => {
+    const replacement = { start: 6, end: 11, text: "BR" };
+    // Before the edit: untouched.
+    assert.strictEqual(core.mapOffsetThroughReplacement(3, replacement), 3);
+    // After the edit: shifted by the length delta.
+    assert.strictEqual(core.mapOffsetThroughReplacement(15, replacement), 12);
+    // Inside the edit: clamped to the end of the new text.
+    assert.strictEqual(core.mapOffsetThroughReplacement(9, replacement), 8);
+  });
+}
+
+test("go: buildToolPath covers toolchain locations Nova cannot see", () => {
+  const expanded = goCore.buildToolPath((p) => p.replace("~", "/Users/x"), null);
+  const parts = expanded.split(":");
+  for (const required of [
+    "/usr/local/go/bin",
+    "/Users/x/go/bin",
+    "/Users/x/.local/share/mise/shims",
+    "/opt/homebrew/bin",
+  ]) {
+    assert.ok(parts.includes(required), `missing ${required}`);
+  }
+});
+
+test("elixir: format env carries both PATH parts and MIX_QUIET", () => {
+  assert.strictEqual(elixirCore.FORMAT_ENV_EXTRA.MIX_QUIET, "1");
+  const parts = elixirCore
+    .buildToolPath((p) => p.replace("~", "/Users/x"), null)
+    .split(":");
+  assert.ok(parts.includes("/Users/x/.local/share/mise/shims"));
+  assert.ok(parts.includes("/opt/homebrew/bin"));
+});
+
+// env.js touches the `nova` global, so stub just enough of the host to load it.
+function withNovaStub(environment, fn) {
+  const previous = global.nova;
+  global.nova = {
+    environment,
+    path: {
+      expanduser: (p) => (p.startsWith("~") ? p.replace("~", "/Users/x") : p),
+    },
+  };
+  try {
+    return fn();
+  } finally {
+    global.nova = previous;
+  }
+}
+
+test("env: HOME and toolchain vars survive into the spawned environment", () => {
+  // Nova's `env` option is not documented as merging with the parent
+  // environment. If it replaces, dropping HOME would cost Mix ~/.mix and
+  // ~/.hex, and gofmt its GOROOT — so both extensions must pass them through.
+  const source = {
+    PATH: "/usr/bin:/bin",
+    HOME: "/Users/x",
+    LANG: "en_US.UTF-8",
+    MIX_HOME: "/Users/x/.mix",
+    GOROOT: "/usr/local/go",
+    SECRET_TOKEN: "should-not-be-forwarded",
+  };
+
+  withNovaStub(source, () => {
+    delete require.cache[
+      require.resolve(path.join(ROOT, "Elixir.novaextension/Scripts/env.js"))
+    ];
+    const elixirEnv = require(
+      path.join(ROOT, "Elixir.novaextension/Scripts/env.js")
+    );
+    const tool = elixirEnv.toolEnv();
+    assert.strictEqual(tool.HOME, "/Users/x");
+    assert.strictEqual(tool.LANG, "en_US.UTF-8");
+    assert.strictEqual(tool.MIX_HOME, "/Users/x/.mix");
+    assert.ok(tool.PATH.includes("/Users/x/.local/share/mise/shims"));
+    // The allowlist is deliberate: unrelated variables are not forwarded.
+    assert.strictEqual(tool.SECRET_TOKEN, undefined);
+
+    const format = elixirEnv.formatEnv();
+    assert.strictEqual(format.MIX_QUIET, "1");
+    assert.strictEqual(format.HOME, "/Users/x");
+  });
+
+  withNovaStub(source, () => {
+    delete require.cache[
+      require.resolve(path.join(ROOT, "Go.novaextension/Scripts/env.js"))
+    ];
+    const goEnv = require(path.join(ROOT, "Go.novaextension/Scripts/env.js"));
+    const tool = goEnv.toolEnv();
+    assert.strictEqual(tool.HOME, "/Users/x");
+    assert.strictEqual(tool.GOROOT, "/usr/local/go");
+    assert.ok(tool.PATH.includes("/usr/local/go/bin"));
+    assert.strictEqual(tool.SECRET_TOKEN, undefined);
+  });
+});
+
+test("env: survives a host with no environment at all", () => {
+  withNovaStub(undefined, () => {
+    delete require.cache[
+      require.resolve(path.join(ROOT, "Go.novaextension/Scripts/env.js"))
+    ];
+    const goEnv = require(path.join(ROOT, "Go.novaextension/Scripts/env.js"));
+    const tool = goEnv.toolEnv();
+    assert.ok(tool.PATH.length > 0);
+  });
 });
 
 if (process.exitCode) {

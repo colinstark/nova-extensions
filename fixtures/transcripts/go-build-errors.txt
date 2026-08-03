@@ -1,0 +1,5 @@
+# example.com/goerr/sub
+sub/sub.go:4:9: cannot use "string" (untyped string constant) as int value in return statement
+# example.com/goerr
+./main.go:6:6: declared and not used: unused
+./main.go:7:20: undefined: undefinedThing

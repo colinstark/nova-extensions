@@ -1,0 +1,2 @@
+main.go:6:14: fmt.Printf format %d has arg "not a number" of wrong type string
+sub/sub.go:5:29: fmt.Printf format %s has arg 42 of wrong type int

@@ -1,0 +1,9 @@
+--- FAIL: TestAddWrong (0.00s)
+    /workspace/gofixture/main_test.go:7: Add(1,2) = 3, want 4
+FAIL
+FAIL	example.com/goerr	0.405s
+--- FAIL: TestDoubleWrong (0.00s)
+    /workspace/gofixture/sub/sub_test.go:7: Double(2) = 4, want 5
+FAIL
+FAIL	example.com/goerr/sub	0.226s
+FAIL
