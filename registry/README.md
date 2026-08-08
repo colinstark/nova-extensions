@@ -46,74 +46,69 @@ Until the log shows `Engine initialized for project <name>`, Expert ignores
 hover/completion with `before engine … Ignoring` — that is expected, not a
 syntax-extension bug.
 
-## gopls install for Nova (recommended)
+## gopls: no package, resolved from PATH
 
-Same GUI `PATH` problem as Expert, with an extra wrinkle: `go install` writes to
-`GOBIN`, which mise and asdf often point inside the toolchain directory — so
-gopls disappears on the next Go upgrade and Nova never sees it either way.
+gopls is the one server here that Nova cannot install. Two independent reasons,
+both verified rather than assumed:
 
-From the monorepo root:
+- The `golang/tools` releases from `gopls/v0.20.0` through `gopls/v0.23.0`
+  attach **zero assets** (checked via the GitHub releases API), so there is no
+  binary for `pkg:github` or `pkg:generic` to fetch.
+- Nova 14.1 refuses the source type that would build it: installing a
+  `pkg:golang` package fails with
+  `This version does not support the package type "golang"`.
 
-```sh
-scripts/install-gopls-for-nova.sh
-# to reinstall over an existing binary:
-GOPLS_FORCE_INSTALL=1 scripts/install-gopls-for-nova.sh
-```
+So `Definitions/LanguageServers/gopls.toml` declares **no `package`**, and
+there is no `Definitions/Packages/gopls.toml`. Nova then resolves `gopls` from
+`PATH`. This is Panic's own pattern — `sourcekit-lsp` in the official registry
+likewise omits `package`, because it ships with the user's toolchain rather
+than being installable.
 
-That redirects a managed-toolchain `GOBIN` to `$GOPATH/bin`, copies gopls into
-`~/.local/bin` and Nova's `Tools/bin`, and extends the launchd `PATH` — mise
-and asdf shim directories included, because gopls needs to reach `go`. Then
-**Cmd-Q Nova** and reopen a Go module.
-
-### gopls needs the Go toolchain, not just its own binary
-
-gopls shells out to `go`. Started with a PATH that has no toolchain, it comes
-up, loads zero workspace folders, and logs:
-
-```
-failed to load view: err: go command required, not found:
-  exec: "go": executable file not found in $PATH
-```
-
-Nothing crashes, so this reads as "gopls is running but useless". Pointing a
-Custom Language Server at an absolute gopls path does **not** avoid this —
-absolute paths solve finding gopls, not gopls finding `go`.
-
-If you would rather not extend the PATH that every GUI app inherits, wrap
-gopls instead and point Nova at the wrapper:
+Users install gopls once, by any normal route:
 
 ```sh
-cat > ~/.local/bin/gopls-nova <<'WRAPPER'
-#!/bin/sh
-export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/local/go/bin:$PATH"
-exec "$HOME/.local/bin/gopls" "$@"
-WRAPPER
-chmod +x ~/.local/bin/gopls-nova
+mise use -g go:golang.org/x/tools/gopls@latest   # or
+brew install gopls                                # or
+go install golang.org/x/tools/gopls@latest
 ```
 
-Then add it as a Custom Language Server for the `go` syntax with that absolute
-path and no arguments. Scoped to Nova, no global state, removed by deleting
-the file.
+Nothing else is needed. No wrapper, no launchd change, no absolute Custom
+Language Server path.
 
-Under mise, gopls can also be installed without `go install`:
+### Nova gives language servers a login-shell PATH
+
+This is the fact that makes install scripts unnecessary, and it is easy to get
+backwards because Nova itself runs with a bare `PATH`. A server it launches
+does not:
+
+```
+Nova        PATH=/usr/bin:/bin:/usr/sbin:/sbin
+elp server  PATH=~/.local/bin:…/mise/installs/erlang/latest/bin:…
+                 …:~/Library/Application Support/Nova/Tools/bin
+```
+
+A child cannot hold a richer `PATH` than its parent unless the parent sets it,
+so Nova is building this deliberately. gopls reaches `go`, and ELP reaches
+`erl`/`escript`, without any help.
+
+Note the ordering: the login-shell `PATH` comes **first** and Nova's own
+`Tools/bin` comes **last**. Anything a user has installed therefore shadows a
+Nova-managed copy of the same name. Copying binaries into `~/.local/bin` does
+not merely duplicate a managed install — it silently overrides it.
+
+## ELP install for Nova
+
+ELP needs no install script and no PATH work. Install the package from this
+registry under Settings → Tools and enable it under Settings → Languages.
+
+Nova launches a managed language server with a login-shell `PATH` plus its own
+`Tools/bin`, not with the bare `PATH` Nova itself runs under. ELP shells out to
+`erl` and `escript` to resolve the OTP root, and reaches them through that
+PATH. Verify on a running server rather than assuming:
 
 ```sh
-mise use -g go:golang.org/x/tools/gopls@latest
+ps -Ewww -p $(pgrep -f 'elp server' | head -1) | tr ' ' '\n' | grep ^PATH=
 ```
-
-Note that the mise shim at `~/.local/share/mise/shims/gopls` works when
-invoked through its own directory — it symlinks to an absolute `mise` — but
-must never be *copied* elsewhere, which severs it from the manager.
-
-If Nova 14 rejects the managed gopls package, install the pinned version by
-hand:
-
-```sh
-go install golang.org/x/tools/gopls@v0.23.0
-```
-
-Then add gopls as a Custom Language Server for the `go` syntax. Do not
-redistribute a locally built gopls binary.
 
 ELP can instead be installed with:
 
@@ -123,3 +118,20 @@ brew install erlang-language-platform
 
 Then add ELP as a Custom Language Server for the `erlang` syntax with command
 `elp server`.
+
+### Diagnostics without hover is the expected failure shape
+
+ELP's syntax diagnostics need neither a loaded project nor a parseable module,
+so a file lights up with errors while every hover returns nothing. Hover is the
+signal that ELP actually loaded a project; diagnostics are not. Hover only
+answers for a parseable module inside an app's source directory — a module with
+a single bad form, or a loose `.erl` outside the scanned source dirs, stays
+silent by design.
+
+### Diagnostics carrying unrelated warnings
+
+ELP attaches the module's whole compiler-warning set to every diagnostic as
+`relatedInformation`, identical on each one. A file with 86 diagnostics
+produces 86 copies of the same 16-entry list, so hovering any single error
+shows a long column of `Show` rows for warnings on other lines. Nova is
+rendering the payload correctly; this is upstream behaviour.

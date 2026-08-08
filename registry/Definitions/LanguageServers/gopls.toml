@@ -1,6 +1,14 @@
+# No `package` key on purpose. gopls attaches no binaries to its GitHub
+# releases, and Nova 14.1 rejects `pkg:golang` outright:
+#
+#   This version does not support the package type "golang".
+#
+# So there is nothing for Nova to install. This follows Panic's own
+# sourcekit-lsp definition, which likewise omits `package` and resolves the
+# command from PATH — Nova hands language servers a login-shell PATH, so a
+# gopls installed by any normal means is found without setup.
 id = "gopls"
 name = "gopls"
 languages = ["go"]
-package = "gopls"
 command = ["gopls"]
 root_markers = ["go.work", "go.mod", ".git"]
