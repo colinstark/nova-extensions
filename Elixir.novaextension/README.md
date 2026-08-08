@@ -83,10 +83,10 @@ Read its output in the Extension Console.
 Compile and test tasks attach issue matchers so failures become clickable
 Issues. They match the block form Elixir 1.15 and newer emit — the
 `└─ lib/foo.ex:5:14:` location line — plus `** (SomeError) … file:line` and
-ExUnit's `test/foo_test.exs:12` failure locations. One known limitation: an
-Elixir diagnostic carries its severity on the header line and its location
-several lines later, and Nova matches a line at a time, so compiler **warnings
-are reported as errors** in the Issues pane.
+ExUnit's `test/foo_test.exs:12` (and umbrella `apps/<app>/test/…`) failure
+locations. Compiler **warnings keep warning severity**: the matcher reads the
+`warning:` / `error:` header above each diagnostic block rather than treating
+every location line as an error.
 
 ## Finding your tools
 

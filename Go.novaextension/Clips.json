@@ -29,7 +29,7 @@
           "trigger": "bench",
           "scope": "editor",
           "syntax": "go",
-          "content": "func Benchmark${1:Name}(b *testing.B) {\n\tfor b.Loop() {\n\t\t$0\n\t}\n}\n"
+          "content": "func Benchmark${1:Name}(b *testing.B) {\n\tfor i := 0; i < b.N; i++ {\n\t\t$0\n\t}\n}\n"
         },
         {
           "name": "Error check",

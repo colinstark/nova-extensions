@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- Remove `scripts/install-gopls-for-nova.sh`. Nova launches language servers
+  with a login-shell PATH plus its own `Tools/bin`, so gopls reaches `go`
+  without help; the script's copies in `~/.local/bin` and `Tools/bin` were not
+  merely redundant but actively harmful, because that PATH puts user
+  directories ahead of `Tools/bin` and the copies shadowed everything else.
+- Drop the `pkg:golang` gopls package from the local registry. gopls attaches
+  no assets to its releases, and Nova 14.1 rejects the source type with
+  `This version does not support the package type "golang"`. The language
+  server definition now declares no `package` and resolves from PATH, matching
+  Panic's own `sourcekit-lsp` entry.
+- Document installing gopls with mise, Homebrew, or `go install`, and that no
+  PATH setup follows.
+- Test at Cursor for `Fuzz*` uses `-fuzz` (with `-fuzztime 10s`) instead of
+  seed-only `-run`.
+- Terminate in-flight `gofmt` processes on dispose and when a tab closes.
+- Benchmark clip uses `for i := 0; i < b.N; i++` so it compiles on Go 1.21–1.23
+  (the floor already required by `-fullpath`), not only Go 1.24+ `b.Loop()`.
+- Pass `GOFLAGS`, `GOWORK`, `GO111MODULE`, and related vars through to spawned
+  tools when Nova's environment carries them.
+- Treat only mode-executable files as gopls during readiness checks.
+
 ## 0.2.0
 
 - Do not offer an ordinary helper as a test target. `testFunctionAtOffset`

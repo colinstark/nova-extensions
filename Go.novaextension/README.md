@@ -93,8 +93,10 @@ sidebar under **Go**, or type a trigger and press Tab.
 Search for **Go:** in the command palette:
 
 - **Test at Cursor** — runs the `Test`, `Benchmark`, `Fuzz`, or `Example`
-  function at or above the cursor, anchored as `-run ^Name$` so `TestFoo` does
-  not also run `TestFooBar`. Benchmarks additionally get `-run ^$`.
+  function at or above the cursor. Names are anchored (`^Name$`) so `TestFoo`
+  does not also run `TestFooBar`. Benchmarks use `-bench` and suppress ordinary
+  tests with `-run ^$`. Fuzz targets use `-fuzz` (not seed-only `-run`) and are
+  capped at `-fuzztime 10s` because palette commands have no stop button.
 - **Test Package** / **Test Module**
 - **Vet Module** / **Mod Tidy**
 - **Open go.mod**
@@ -113,25 +115,34 @@ extension's offline completions still work, so the loss is easy to miss. The
 extension therefore checks for gopls once on activation and warns if it cannot
 find one.
 
-From the source repository:
+Install gopls once, by whichever route you already use:
 
 ```sh
-scripts/install-gopls-for-nova.sh
+mise use -g go:golang.org/x/tools/gopls@latest   # or
+brew install gopls                                # or
+go install golang.org/x/tools/gopls@latest
 ```
 
-That installs gopls with `go install`, copies it somewhere Nova's GUI process
-can actually see, and extends (never replaces) the launchd `PATH`. If your
-`GOBIN` points inside a version-manager toolchain directory — common with mise
-and asdf — it redirects the install to `$GOPATH/bin` so gopls survives your
-next Go upgrade.
+Then enable gopls for `go` under Settings → Languages. **No PATH setup is
+required.** Nova runs with a bare `PATH` itself, but it launches language
+servers with a login-shell `PATH` plus its own `Tools/bin`, so a gopls
+installed by any of the above is found without wrappers, launchd changes, or an
+absolute Custom Language Server path.
 
-Custom Language Server fallback, which bypasses `PATH` entirely:
+### Why gopls cannot be installed from Nova's registry
 
-```text
-path: ~/.local/bin/gopls
-args: (none)
-languages: go
-```
+Every other server in this repository installs itself through Nova's Tools UI.
+gopls cannot, for two independent reasons:
+
+- gopls attaches **no binaries** to its GitHub releases, so there is nothing
+  for `pkg:github` or `pkg:generic` to download.
+- Nova 14.1 rejects the source type that would build it from source:
+  `This version does not support the package type "golang"`.
+
+The registry entry therefore declares no package and resolves `gopls` from
+`PATH`, matching Panic's own `sourcekit-lsp` definition, which omits `package`
+for the same reason. Installing gopls yourself is not a workaround for a
+missing script — it is the only path Nova 14.1 supports.
 
 This extension does not download or redistribute gopls.
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Match ExUnit failures under `apps/<app>/…` and `deps/…` in the Mix Test
+  issue matcher. The previous pattern required a bare `test/` or `lib/`
+  prefix, so umbrella-root test runs produced no Issues.
+- Terminate in-flight `mix format` processes on dispose and when a tab closes,
+  so deactivate cannot leave a BEAM formatter rewriting a torn-down editor.
+- Refuse a second concurrent **Start Observer** palette launch.
+- Watch `**/mix.exs` so Phoenix/Ecto tasks appear after deps change without a
+  workspace restart.
+- Pass `MIX_ENV`, `MIX_TARGET`, and related Erlang flags through to spawned
+  tools when Nova's environment carries them.
+- Treat only mode-executable files as Expert during readiness checks; skip
+  non-expert mise install trees on activation.
+- Document that compile warnings keep warning severity (they no longer read as
+  errors).
+- Fold and symbol queries for EEx; ExUnit `test` / `describe` names in the
+  Elixir symbol list.
+
 ## 0.2.0
 
 - Report `mix compile` warnings as warnings. The compile matcher keyed off the

@@ -197,13 +197,45 @@ class MixTaskAssistant {
   }
 }
 
+/**
+ * Reload the task list when mix.exs changes so Phoenix/Ecto tasks appear
+ * without a workspace restart. Capability detection reads mix.exs text and
+ * deps/, and provideTasks only runs when Nova rebuilds the list — opening a
+ * file used to be the only trigger.
+ *
+ * `nova.fs.watch` is optional on some Nova 14 builds; absence degrades to the
+ * existing open/path-change reloads rather than breaking activation.
+ */
+function watchForMixProjectChanges() {
+  try {
+    if (nova.fs && typeof nova.fs.watch === "function") {
+      return nova.fs.watch("**/mix.exs", () => {
+        reloadTasks();
+      });
+    }
+  } catch (error) {
+    console.error(
+      "Elixir: could not watch mix.exs for task-list updates.",
+      error
+    );
+  }
+  return null;
+}
+
 function registerTaskAssistant() {
+  const disposables = new CompositeDisposable();
   const assistant = new MixTaskAssistant();
-  const disposable = nova.assistants.registerTaskAssistant(assistant, {
-    identifier: ASSISTANT_ID,
-    name: "Elixir / Mix",
-  });
-  return disposable;
+  disposables.add(
+    nova.assistants.registerTaskAssistant(assistant, {
+      identifier: ASSISTANT_ID,
+      name: "Elixir / Mix",
+    })
+  );
+  const watcher = watchForMixProjectChanges();
+  if (watcher) {
+    disposables.add(watcher);
+  }
+  return disposables;
 }
 
 /**

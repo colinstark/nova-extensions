@@ -727,6 +727,27 @@ test("elixir: test matcher locates ExUnit failures, not stacktrace or type-warni
   assert.strictEqual(noise.length, 0);
 });
 
+test("elixir: test matcher locates umbrella and deps failure paths", () => {
+  // When Mix Test runs from an umbrella root, ExUnit prints
+  // `apps/<app>/test/...`. The old `(?:test|lib)/` prefix dropped those
+  // issues entirely.
+  const hits = applyMatcher(matcherFor("elixir-mix-test"), [
+    "     apps/my_app/test/demo_test.exs:3",
+    "     apps/my_app/test/nested/other_test.exs:12",
+    "     deps/some_dep/test/dep_test.exs:8",
+    "     test/plain_test.exs:1",
+  ]);
+  assert.deepStrictEqual(
+    hits.map((h) => `${h.file}:${h.line}`),
+    [
+      "apps/my_app/test/demo_test.exs:3",
+      "apps/my_app/test/nested/other_test.exs:12",
+      "deps/some_dep/test/dep_test.exs:8",
+      "test/plain_test.exs:1",
+    ]
+  );
+});
+
 test("elixir: core matcher lists reference matchers the manifest declares", () => {
   const declared = Object.keys(ELIXIR_MANIFEST.issueMatchers);
   for (const name of elixirCore.MATCHERS_COMPILE.concat(
@@ -968,6 +989,22 @@ test("go: benchmarks use -bench and suppress ordinary tests", () => {
     "-run",
     "^$",
     ".",
+  ]);
+});
+
+test("go: fuzz targets use -fuzz with a bounded -fuzztime", () => {
+  // `-run ^FuzzX$` only exercises the seed corpus once. Palette commands have
+  // no stop button, so the fuzzer is capped rather than left unbounded.
+  const args = goCore.buildGoTestRunArgs("FuzzParse", "./pkg");
+  assert.deepStrictEqual(args, [
+    "go",
+    "test",
+    "-fullpath",
+    "-fuzz",
+    "^FuzzParse$",
+    "-fuzztime",
+    "10s",
+    "./pkg",
   ]);
 });
 

@@ -114,6 +114,7 @@ const inFlight = new Set();
  */
 function runProcess(args, cwd, options) {
   const wait = !options || options.wait !== false;
+  const onExit = options && typeof options.onExit === "function" ? options.onExit : null;
   return new Promise((resolve, reject) => {
     let process;
     try {
@@ -140,6 +141,13 @@ function runProcess(args, cwd, options) {
     });
     process.onDidExit((status) => {
       persistentProcesses.delete(process);
+      if (onExit) {
+        try {
+          onExit(status);
+        } catch (error) {
+          // ignore listener failures
+        }
+      }
       if (wait) {
         resolve({ status, stdout: stdout.text(), stderr: stderr.text() });
       }
@@ -206,11 +214,25 @@ async function runMixAndNotify(title, args, cwd) {
 }
 
 function startPersistent(title, args, cwd) {
+  // Palette has no stop button and no "already running" UI. A second Observer
+  // would orphan another BEAM node until deactivate. Refuse a double launch
+  // while any process started under this title is still tracked.
+  if (inFlight.has(title)) {
+    warn(`${title} is already running. Prefer the Tasks sidebar to stop it.`);
+    return;
+  }
+  inFlight.add(title);
+
   console.log(`Elixir: ${title}: /usr/bin/env ${args.join(" ")} (cwd=${cwd})`);
   console.log(
     "Elixir: For stoppable task reports, prefer the matching task in the Tasks sidebar."
   );
-  runProcess(args, cwd, { wait: false })
+  runProcess(args, cwd, {
+    wait: false,
+    onExit: () => {
+      inFlight.delete(title);
+    },
+  })
     .then(() => {
       notify(
         "elixir-command-started",
@@ -219,6 +241,7 @@ function startPersistent(title, args, cwd) {
       );
     })
     .catch((error) => {
+      inFlight.delete(title);
       const message = error && error.message ? error.message : String(error);
       console.error(`Elixir: ${title} failed to start: ${message}`);
       notify("elixir-command-fail", title, `Could not start: ${message}`);

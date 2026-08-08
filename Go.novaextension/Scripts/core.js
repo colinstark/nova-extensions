@@ -199,15 +199,37 @@ function buildGoTestArgs(target) {
   return args;
 }
 
+/**
+ * Args for a single Test / Benchmark / Fuzz / Example function.
+ *
+ * Fuzz targets use `-fuzz` (not just `-run`): `-run ^FuzzX$` only exercises
+ * the seed corpus once and never starts the fuzzer. Palette commands have no
+ * stop button, so fuzzing is capped with `-fuzztime` rather than left to run
+ * until cancelled.
+ */
 function buildGoTestRunArgs(name, target) {
-  const flag = name && name.indexOf("Benchmark") === 0 ? "-bench" : "-run";
-  const args = ["go", "test", "-fullpath", flag, buildTestRunPattern(name)];
-  if (flag === "-bench") {
+  const pattern = buildTestRunPattern(name);
+  const pkg = target || ".";
+
+  if (name && name.indexOf("Benchmark") === 0) {
     // A benchmark still needs -run to suppress the ordinary tests.
-    args.push("-run", "^$");
+    return ["go", "test", "-fullpath", "-bench", pattern, "-run", "^$", pkg];
   }
-  args.push(target || ".");
-  return args;
+
+  if (name && name.indexOf("Fuzz") === 0) {
+    return [
+      "go",
+      "test",
+      "-fullpath",
+      "-fuzz",
+      pattern,
+      "-fuzztime",
+      "10s",
+      pkg,
+    ];
+  }
+
+  return ["go", "test", "-fullpath", "-run", pattern, pkg];
 }
 
 function buildGoBuildArgs() {

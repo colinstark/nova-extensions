@@ -32,6 +32,16 @@ const PASSTHROUGH = [
   "GOBIN",
   "GOMODCACHE",
   "GOCACHE",
+  "GOFLAGS",
+  "GO111MODULE",
+  "GOWORK",
+  "GOENV",
+  "GOOS",
+  "GOARCH",
+  "CGO_ENABLED",
+  "ASDF_DIR",
+  "ASDF_DATA_DIR",
+  "MISE_DATA_DIR",
 ];
 
 function novaEnv() {

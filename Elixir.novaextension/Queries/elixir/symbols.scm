@@ -31,3 +31,14 @@
   (arguments (alias) @name)
   (#eq? @_definition "defimpl")
   (#set! role type)) @subtree
+
+; ExUnit forms: the string description is what users look for in Go to Symbol.
+(call
+  target: (identifier) @_definition
+  (arguments
+    [(string (quoted_content) @name)
+     (string @name)
+     (charlist (quoted_content) @name)
+     (charlist @name)])
+  (#match? @_definition "^(test|describe)$")
+  (#set! role function-or-method)) @subtree

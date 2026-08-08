@@ -7,6 +7,8 @@ class FormatOnSave {
     this.saveListeners = new WeakMap();
     /** @type {WeakMap<object, {generation: number, process: object|null}>} */
     this.runs = new WeakMap();
+    /** @type {Set<{generation: number, process: object|null}>} */
+    this.activeRuns = new Set();
     this.lastWarningKey = null;
   }
 
@@ -17,6 +19,25 @@ class FormatOnSave {
   }
 
   dispose() {
+    // Terminate any in-flight formatter so deactivate/reload cannot leave a
+    // gofmt process running and later rewrite a torn-down editor.
+    // WeakMap is not iterable, so track live runs in `this.activeRuns`.
+    if (this.activeRuns) {
+      for (const run of this.activeRuns) {
+        // Invalidate isCurrentRun for any still-awaiting formatEditor.
+        run.generation = -1;
+        if (run.process) {
+          try {
+            run.process.terminate();
+          } catch (error) {
+            // ignore
+          }
+          run.process = null;
+        }
+      }
+      this.activeRuns.clear();
+    }
+    this.runs = new WeakMap();
     this.disposables.dispose();
   }
 
@@ -34,7 +55,20 @@ class FormatOnSave {
     // trade one leaked entry per editor for another.
     const destroyListener = editor.onDidDestroy(() => {
       this.saveListeners.delete(editor);
-      this.runs.delete(editor);
+      const run = this.runs.get(editor);
+      if (run) {
+        run.generation = -1;
+        if (run.process) {
+          try {
+            run.process.terminate();
+          } catch (error) {
+            // ignore
+          }
+          run.process = null;
+        }
+        this.activeRuns.delete(run);
+        this.runs.delete(editor);
+      }
       this.disposables.remove(disposable);
       disposable.dispose();
       this.disposables.remove(destroyListener);
@@ -63,18 +97,30 @@ class FormatOnSave {
       } catch (error) {
         // ignore
       }
+      previous.process = null;
+    }
+    if (previous) {
+      this.activeRuns.delete(previous);
     }
 
+    // New run keeps a higher generation so a late onDidExit from `previous`
+    // fails isCurrentRun and does not rewrite the buffer.
     const run = {
       generation: previous ? previous.generation + 1 : 1,
       process: null,
     };
     this.runs.set(editor, run);
+    this.activeRuns.add(run);
 
     try {
       await this.formatEditor(editor, run);
     } catch (error) {
       this.handleFailure(editor, error);
+    } finally {
+      this.activeRuns.delete(run);
+      if (this.runs.get(editor) === run) {
+        this.runs.delete(editor);
+      }
     }
   }
 

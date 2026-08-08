@@ -34,9 +34,14 @@ function isExecutableFile(path) {
     if (stats.isDirectory && stats.isDirectory()) {
       return false;
     }
+    // When Nova exposes a POSIX mode, require at least one execute bit so a
+    // zero-byte download named `gopls` does not silence the missing-tool warn.
+    if (typeof stats.mode === "number") {
+      return (stats.mode & 0o111) !== 0;
+    }
     return true;
   } catch (error) {
-    return true;
+    return false;
   }
 }
 

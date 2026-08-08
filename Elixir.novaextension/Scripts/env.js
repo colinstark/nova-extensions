@@ -34,8 +34,13 @@ const PASSTHROUGH = [
   "MISE_DATA_DIR",
   "MIX_HOME",
   "HEX_HOME",
+  "MIX_ENV",
+  "MIX_TARGET",
+  "MIX_PATH",
   "ERL_AFLAGS",
   "ERL_LIBS",
+  "ERL_FLAGS",
+  "ERL_ZFLAGS",
 ];
 
 function novaEnv() {

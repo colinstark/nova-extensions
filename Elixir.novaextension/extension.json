@@ -126,7 +126,7 @@
         },
         "elixir-mix-test": {
             "pattern": {
-                "regexp": "^\\s+(((?:test|lib)/[^:\\s]+\\.exs):(\\d+))$",
+                "regexp": "^\\s+(((?:(?:apps|deps)/[^/\\s]+/)?(?:test|lib)/[^:\\s]+\\.exs):(\\d+))$",
                 "message": 1,
                 "file": 2,
                 "line": 3,

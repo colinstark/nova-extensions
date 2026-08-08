@@ -34,9 +34,14 @@ function isExecutableFile(path) {
     if (stats.isDirectory && stats.isDirectory()) {
       return false;
     }
+    // When Nova exposes a POSIX mode, require at least one execute bit so a
+    // zero-byte download named `expert` does not silence the missing-tool warn.
+    if (typeof stats.mode === "number") {
+      return (stats.mode & 0o111) !== 0;
+    }
     return true;
   } catch (error) {
-    return true;
+    return false;
   }
 }
 
@@ -79,15 +84,19 @@ function findInMiseInstalls() {
     return null;
   }
 
-  // Prefer an explicit "expert" tool dir if present.
-  const ordered = tools.slice().sort((a, b) => {
-    const aExpert = a.toLowerCase().indexOf("expert") !== -1 ? 0 : 1;
-    const bExpert = b.toLowerCase().indexOf("expert") !== -1 ? 0 : 1;
-    return aExpert - bExpert;
-  });
+  // Only walk tool dirs whose name mentions expert. Scanning every mise package
+  // on activation was O(tools × versions) filesystem work for a binary that is
+  // never installed under an unrelated tool name. PATH/`which` still covers
+  // nonstandard layouts via discoveryPath().
+  const expertTools = tools.filter(
+    (name) => name.toLowerCase().indexOf("expert") !== -1
+  );
+  if (expertTools.length === 0) {
+    return null;
+  }
 
-  for (let t = 0; t < ordered.length; t++) {
-    const toolDir = nova.path.join(installsRoot, ordered[t]);
+  for (let t = 0; t < expertTools.length; t++) {
+    const toolDir = nova.path.join(installsRoot, expertTools[t]);
     if (!pathExists(toolDir)) {
       continue;
     }

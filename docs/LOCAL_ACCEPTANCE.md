@@ -35,7 +35,9 @@ scripts/validate.sh
 - [ ] A `~H` heredoc folds between its opening and closing delimiters.
 - [ ] Paired HTML tags, function/module components, and slots fold while leaving their boundary tags visible.
 - [ ] HEEx tags/components fold and appear as symbols.
-- [ ] `.eex` selects EEx and highlights HTML plus injected Elixir.
+- [ ] `.eex` selects EEx and highlights HTML plus injected Elixir; directives fold
+  and appear as symbols.
+- [ ] ExUnit `test` / `describe` names appear in the Symbols sidebar.
 - [ ] Stopping Expert does not remove syntax highlighting or fallback completions.
 - [ ] Format on save is on by default and formats local `.ex`, `.exs`, `.heex`,
   and `.eex` buffers with `mix format` on save.
@@ -54,6 +56,8 @@ scripts/validate.sh
 - [ ] Command palette shows Elixir: Test at Cursor / Test File / Test Project,
   Start Observer, Open mix.exs / .formatter.exs — and **no** Start IEx entries.
 - [ ] Test at Cursor runs `mix test path:line` for an ExUnit failure location.
+- [ ] Mix Test Issues click through for both plain `test/…` and umbrella
+  `apps/<app>/test/…` failure paths.
 - [ ] Test at Cursor / Test File in a non-test file (e.g. `lib/demo.ex`) warn
   that an ExUnit file is required instead of failing with a bare exit status.
 - [ ] Non-Mix folders contribute no Mix tasks.
@@ -122,13 +126,35 @@ scripts/validate.sh
 - [ ] Expert provides **project-wide** completion (symbols from other files),
   hover, diagnostics, formatting, and definition — not only same-file symbols.
 - [ ] Expert can be disabled, re-enabled, and restarted.
-- [ ] Nova accepts the managed `pkg:golang` gopls definition, or the documented custom-server fallback is used.
+- [ ] gopls offers **no** package to install — by design. Nova 14.1 rejects
+  `pkg:golang` (`This version does not support the package type "golang"`) and
+  gopls ships no release binaries, so the definition declares no `package`.
+- [ ] With gopls installed by any normal route (`mise use -g
+  go:golang.org/x/tools/gopls@latest`, `brew install gopls`, or `go install`),
+  Nova finds and starts it with **no** PATH setup, wrapper, or absolute
+  Custom Language Server path.
 - [ ] gopls provides completion, hover, diagnostics, formatting, and definition.
 - [ ] gopls can be disabled, re-enabled, and restarted.
+- [ ] No server binary has been copied into `~/.local/bin` or `Tools/bin`. Nova
+  puts the login-shell PATH ahead of `Tools/bin`, so such a copy silently
+  shadows the managed install. `Tools/bin` should contain only Nova's own
+  symlinks into `Tools/packages`.
 - [ ] ELP appears for Erlang and installs the correct architecture.
 - [ ] ELP provides completion, hover, diagnostics, formatting, references, and
-  definition.
+  definition. Check hover on a call in a module under `src/` (for example
+  `lists:foreach` in `fixtures/erlang/src/demo_store.erl`) — working
+  diagnostics alone do **not** prove ELP loaded the project.
+- [ ] ELP needs no PATH setup: installed from Nova's registry it reaches `erl`
+  and `escript` on its own. Confirm with
+  `ps -Ewww -p $(pgrep -f 'elp server' | head -1) | tr ' ' '\n' | grep ^PATH=`
+  — the OTP `bin` directory should be present even though Nova itself runs with
+  `PATH=/usr/bin:/bin:/usr/sbin:/sbin`.
 - [ ] ELP can be disabled, re-enabled, and restarted.
+- [ ] Known, not a defect: hover returns nothing anywhere in
+  `fixtures/erlang/syntax/x-in-y.erl`. It carries four `-module` forms plus
+  shell transcripts, so it never parses, and it sits outside the app's source
+  dirs. Its diagnostics are all genuine, and each one repeats the same
+  16-entry `relatedInformation` list — upstream ELP behaviour.
 - [ ] With networking unavailable, already installed tools still start.
 
 ## Packaged bundles
