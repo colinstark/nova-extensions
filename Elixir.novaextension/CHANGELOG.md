@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Remove `scripts/install-expert-for-nova.sh` and rely on Nova's managed
+  install. Expert is a `pkg:github` asset package: Settings → Tools installs
+  it, Settings → Languages enables it, and nothing else is required. Nova
+  launches language servers with a login-shell PATH plus its own `Tools/bin`,
+  so Expert reaches `erl`, `elixir`, and `mix` unaided.
+- Stop the activation warning and the format-on-save failure notice telling
+  users to run that script. They now point at Nova's Tools UI and at installing
+  Elixir normally.
+- Warn when the Expert on `PATH` lives outside Nova's `Tools/bin`. That PATH
+  puts user directories first, so such a copy silently overrides the managed
+  install and pins Expert to an old binary across upgrades.
+
 - Match ExUnit failures under `apps/<app>/…` and `deps/…` in the Mix Test
   issue matcher. The previous pattern required a bare `test/` or `lib/`
   prefix, so umbrella-root test runs produced no Issues.

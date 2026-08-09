@@ -207,18 +207,22 @@ async function checkGoplsReadiness() {
     return;
   }
 
+  // Nova cannot install gopls: its releases carry no binaries and Nova 14.1
+  // rejects pkg:golang. Any normal install works, though — Nova launches
+  // language servers with a login-shell PATH, so no further setup follows.
   console.error(
     "Go extension: gopls not found in GOBIN, GOPATH/bin, ~/go/bin, " +
       "Homebrew, /usr/local/go/bin, mise/asdf shims, or Nova Tools/bin. " +
-      "Hover, go-to-definition, and diagnostics require gopls. " +
-      "Install it with: go install golang.org/x/tools/gopls@latest, then " +
-      "run scripts/install-gopls-for-nova.sh and reopen Nova."
+      "Hover, go-to-definition, and diagnostics require gopls. Install it " +
+      "with: mise use -g go:golang.org/x/tools/gopls@latest, brew install " +
+      "gopls, or go install golang.org/x/tools/gopls@latest — then reopen " +
+      "Nova. Nova cannot install gopls itself; it ships no release binaries."
   );
 
   notifyOnce(
     "missing",
     "gopls not found",
-    "Hover, go-to-definition, and diagnostics need gopls. Highlighting, symbols, and offline completions still work. Install with `go install golang.org/x/tools/gopls@latest`, then run scripts/install-gopls-for-nova.sh and fully quit and reopen Nova."
+    "Hover, go-to-definition, and diagnostics need gopls. Highlighting, symbols, and offline completions still work. Install it with `brew install gopls`, `mise use -g go:golang.org/x/tools/gopls@latest`, or `go install golang.org/x/tools/gopls@latest`, then fully quit and reopen Nova."
   );
 }
 

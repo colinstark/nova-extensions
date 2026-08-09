@@ -119,9 +119,15 @@ scripts/validate.sh
 ## Local registry and LSP
 
 - [ ] `registry.json` imports from a local file.
-- [ ] Expert appears for Elixir/HEEx/EEx and installs the correct architecture.
-- [ ] After `scripts/install-expert-for-nova.sh` (or Custom LS with absolute
-  path), Expert starts when opening a Mix project; log reaches
+- [ ] Expert appears for Elixir/HEEx/EEx and installs the correct architecture
+  **from Nova's Tools UI alone** — no script, wrapper, or Custom Language
+  Server path. Expert's asset is a bare binary rather than an archive, so also
+  confirm it lands executable.
+- [ ] After that install, `Tools/bin/expert` is a **symlink** into
+  `Tools/packages/expert/` and `Tools/packages/expert/nova-receipt.json`
+  exists. A regular file at `Tools/bin/expert` means a stray copy is shadowing
+  the managed install.
+- [ ] Expert starts when opening a Mix project; log reaches
   `Engine initialized for project …` (not stuck on `before engine … Ignoring`).
 - [ ] Expert provides **project-wide** completion (symbols from other files),
   hover, diagnostics, formatting, and definition — not only same-file symbols.

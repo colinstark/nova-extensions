@@ -14,6 +14,9 @@
   Panic's own `sourcekit-lsp` entry.
 - Document installing gopls with mise, Homebrew, or `go install`, and that no
   PATH setup follows.
+- Stop the activation warning telling users to run the deleted script. It now
+  offers the three normal install routes and states that Nova cannot install
+  gopls itself.
 - Test at Cursor for `Fuzz*` uses `-fuzz` (with `-fuzztime 10s`) instead of
   seed-only `-run`.
 - Terminate in-flight `gofmt` processes on dispose and when a tab closes.

@@ -272,16 +272,14 @@ async function checkExpertReadiness() {
       "If hover/cross-file completion still fail, wait for " +
         '"Engine initialized" in .expert/expert.log (see README).'
     );
-    // Remind once that a found binary may still need Custom LS if registry
-    // does not provide the tool (common when PATH is GUI-minimal).
-    if (
-      found.indexOf("/mise/") !== -1 ||
-      found.indexOf("/.local/bin/") !== -1 ||
-      found.indexOf("/opt/homebrew/") !== -1
-    ) {
+    // Nova puts the login-shell PATH ahead of its own Tools/bin, so a copy
+    // outside Tools/bin wins over the managed install and pins Expert to that
+    // binary across upgrades. Worth saying once; it is invisible otherwise.
+    if (found.indexOf("/Nova/Tools/") === -1) {
       console.log(
-        "Tip: Nova often cannot see mise/Homebrew PATH. Prefer Custom LS " +
-          "with the absolute path above, or run scripts/install-expert-for-nova.sh."
+        "Note: this Expert is outside Nova's Tools/bin (" +
+          found +
+          "), so it overrides any version installed from Settings → Tools."
       );
     }
     return;
@@ -291,14 +289,14 @@ async function checkExpertReadiness() {
     "Elixir extension: Expert binary not found in registry-managed paths, " +
       "~/.local/bin, mise shims/installs, Homebrew, asdf shims, or Nova " +
       "Tools/bin. Cross-file completion, hover, and diagnostics require Expert. " +
-      "Run scripts/install-expert-for-nova.sh, then quit and reopen Nova. " +
-      "Or set a Custom Language Server path to the expert binary with args: --stdio"
+      "Install the Expert package in Nova Settings → Tools, enable it for " +
+      "elixir/heex/eex under Settings → Languages, then quit and reopen Nova."
   );
 
   notifyOnce(
     "missing",
     "Expert not found",
-    "Hover and project-wide completion need Expert. Checked mise, Homebrew, ~/.local/bin, and Nova Tools. Run scripts/install-expert-for-nova.sh, then fully quit and reopen Nova — or add a Custom Language Server with the absolute expert path and args --stdio."
+    "Hover and project-wide completion need Expert. Install it in Nova Settings → Tools, enable it for elixir/heex/eex under Settings → Languages, then fully quit and reopen Nova."
   );
 }
 

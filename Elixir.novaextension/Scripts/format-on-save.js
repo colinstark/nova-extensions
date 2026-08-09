@@ -339,7 +339,7 @@ class FormatOnSave {
       userMessage = "mix format timed out; saved without formatting.";
     } else if (error && error.code === "not-found") {
       userMessage =
-        "mix was not found on PATH; saved without formatting. Run scripts/install-expert-for-nova.sh, or add mix to Nova's Tools/bin.";
+        "mix was not found on PATH; saved without formatting. Install Elixir with mise, asdf, or Homebrew, or add mix to Nova's Tools/bin.";
     } else if (error && error.code === "noise") {
       userMessage =
         "mix format returned Mix build output instead of formatted code; saved without formatting.";
