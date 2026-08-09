@@ -20,31 +20,70 @@ during acceptance testing.
 - ELP 2026-06-10 uses official Apple Silicon and Intel macOS archives built
   against OTP 27.3. Use Homebrew or a custom server for another OTP build.
 
-## Expert install for Nova (recommended)
+## Expert and ELP install from Nova
 
-Nova’s GUI process often has a minimal `PATH` (`/usr/bin:/bin` only). Enabling
-Expert in Languages without a discoverable binary leaves hover and project-wide
-completion dead while Tree-sitter still provides local symbols.
+Both are `pkg:github` asset packages. Install them under Settings → Tools, then
+enable them under Settings → Languages. No install script and no launchd change.
 
-From the monorepo root:
+Installing is not the same as launching, and the two fail differently:
 
-```sh
-scripts/install-expert-for-nova.sh
-# if a previous engine build hung:
-EXPERT_CLEAN_ENGINE=1 scripts/install-expert-for-nova.sh
+- **Nova reports what it resolved** in Settings → Languages → *(language)* →
+  *(server)*, under **Location**. `not found` there means the command is not
+  resolvable on the PATH Nova searches, whatever the Tools UI says about the
+  package. A **dangling symlink** earlier on that PATH causes it, and hides
+  from `command -v`, which reports "not found" for a broken link rather than
+  naming it. Use `ls -l` on every hit for the name.
+- **A resolved server can still die on start.** Nova launches servers with an
+  empty working directory, so cwd is `/` — read-only on macOS. A server that
+  writes relative to cwd fails outright; see "The empty-workdir trap" below.
+
+A correct managed install looks like this:
+
+```
+Tools/packages/<id>/nova-receipt.json
+Tools/bin/<id> -> Tools/packages/<id>/<binary>     (symlink)
 ```
 
-Then **Cmd-Q Nova** and reopen a Mix project. Custom Language Server fallback:
-
-```text
-path: ~/.local/bin/expert
-args: --stdio
-languages: elixir, heex, eex
-```
+If `Tools/bin/<id>` is a **regular file** rather than a symlink, something
+copied a binary over Nova's install and is shadowing it.
 
 Until the log shows `Engine initialized for project <name>`, Expert ignores
 hover/completion with `before engine … Ignoring` — that is expected, not a
 syntax-extension bug.
+
+## The empty-workdir trap
+
+Nova starts a language server with **no working directory**, so the process
+inherits cwd `/`, the sealed read-only system volume. Nova's own console shows
+it plainly:
+
+```
+Starting language server; binary: "expert", args: ["--stdio"], workdir: ""
+Kernel pid terminated (application_controller)
+  {badmatch,{error,erofs}}  lib/expert/application.ex:91
+```
+
+`erofs` is errno for read-only file system. Expert dies during
+`Application.start`, before answering anything — which looks identical to "the
+server was never launched", because it leaves no log (it cannot write one) and
+no process to find in `ps`.
+
+This is **not** uniform across servers. Verified by running each from `/`:
+
+| Server | Survives cwd `/` |
+|---|---|
+| ELP | yes — never writes relative to cwd |
+| Expert | **no** — dies with `erofs` |
+
+The language-server schema has no working-directory key. The full set Nova's
+own registry uses is `id`, `name`, `languages`, `package`, `command`,
+`root_markers`, `extensions_replaceable` — so there is no declarative fix, and
+an affected server must be started from a writable directory by whatever
+invokes it.
+
+When a server starts and then vanishes, read the Extension Console before
+changing any setting. It is the only place the exit reason appears, and it is
+what turned this from a week of guessing into one line.
 
 ## gopls: no package, resolved from PATH
 
@@ -72,8 +111,10 @@ brew install gopls                                # or
 go install golang.org/x/tools/gopls@latest
 ```
 
-Nothing else is needed. No wrapper, no launchd change, no absolute Custom
-Language Server path.
+No launchd change and no install script. gopls is also unaffected by the
+empty-workdir trap in the sense that matters here — it keeps its caches in
+`GOCACHE`/`TMPDIR` rather than cwd — but confirm rather than assume it, the
+same way ELP and Expert were checked.
 
 ### Nova gives language servers a login-shell PATH
 
@@ -90,6 +131,15 @@ elp server  PATH=~/.local/bin:…/mise/installs/erlang/latest/bin:…
 A child cannot hold a richer `PATH` than its parent unless the parent sets it,
 so Nova is building this deliberately. gopls reaches `go`, and ELP reaches
 `erl`/`escript`, without any help.
+
+**This says nothing about how Nova finds the server itself.** The listing above
+is read off a server that is *already running*, so it describes the environment
+Nova hands a child — not the search path Nova uses to locate the executable
+before spawning it. Those are different questions, and conflating them is what
+made a broken setup look correct for an entire debugging session. Whether a
+managed install in `Tools/bin` is resolvable on its own, with nothing of that
+name on the login-shell `PATH`, is **not yet established** — the `Location`
+field is the only honest way to check on a given machine.
 
 Note the ordering: the login-shell `PATH` comes **first** and Nova's own
 `Tools/bin` comes **last**. Anything a user has installed therefore shadows a

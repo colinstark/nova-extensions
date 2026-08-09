@@ -28,15 +28,46 @@ testing, packaging, or releases.
   into `~/.local/bin` silently shadows Nova's managed install of the same name.
   Never copy a server binary into a PATH directory.
 - ELP and Expert install from the local registry as `pkg:github` asset
-  packages. gopls cannot: its releases carry no assets, and Nova 14.1 rejects
-  `pkg:golang` with `This version does not support the package type "golang"`.
-  Its definition therefore declares no `package` and resolves from PATH,
-  matching Panic's own `sourcekit-lsp`. Do not reintroduce a gopls package or
-  an install script.
+  packages, through Nova's Tools UI alone. gopls cannot: its releases carry no
+  assets, and Nova 14.1 rejects `pkg:golang` with `This version does not
+  support the package type "golang"`. Its definition therefore declares no
+  `package` and resolves from PATH, matching Panic's own `sourcekit-lsp`.
+- Do not reintroduce an install script for any server. Both were deleted after
+  they were shown to shadow the managed install rather than help it. User-
+  facing warnings must point at Nova's Tools UI (Expert, ELP) or at a normal
+  package-manager install (gopls) — never at a repo script.
 - Expert hover/cross-file completion need `Engine initialized` in
-  `.expert/expert.log`. The Elixir and Go extensions warn once on activation
-  when their server is missing; keep that warning working, because the
-  degradation is otherwise silent.
+  `.expert/expert.log`. All three extensions warn once on activation when their
+  server is missing; keep that warning working, because the degradation is
+  otherwise silent.
+- A present binary is the weak half of readiness and must never be reported as
+  success on its own. Expert was correctly installed throughout a multi-hour
+  outage, and ELP was present while failing on every project because `rebar3`
+  was missing. Readiness checks must also probe what the server shells out to:
+  `rebar3` for ELP on a rebar3 project, `go` for gopls, `erl`/`elixir`/`mix`
+  for Expert.
+- Bundles fall into three classes, enforced by `scripts/validate.py`:
+  format-on-save bundles (`FORMAT_ON_SAVE_BUNDLES`), readiness-only bundles
+  (`READINESS_ONLY_BUNDLES` — runtime code, but no formatter, commands, or
+  tasks), and pure syntax bundles, which must have no `main`, no
+  `entitlements`, and no `Scripts/`. Adding runtime code to a syntax bundle
+  means registering it in one of the first two, not loosening the check.
+- Nova launches every language server with `workdir: ""`, so the process
+  inherits Nova's own cwd — `/`, which is read-only on macOS. This is not
+  configurable: there is no working-directory key in the registry schema, and
+  an extension-launched `LanguageClient` gets `/` as well (both verified). A
+  server that writes relative to cwd dies at startup with no log and no
+  process, which is indistinguishable from never having been launched. Expert
+  is affected (`{badmatch,{error,erofs}}`); ELP is not.
+- Nova reports the binary it resolved under Settings → Languages → *(language)*
+  → *(server)* as `Location`. Read it before theorising: `not found` there
+  means the command is unresolvable on Nova's PATH regardless of what the Tools
+  UI shows. A dangling symlink earlier on PATH causes exactly that, and hides
+  from `command -v`, which reports "not found" for a broken link rather than
+  naming it — use `ls -l`.
+- The Extension Console is the only place a server's exit reason appears. Read
+  it before changing settings; every wrong theory in this repo's history came
+  from guessing at a failure whose cause was already printed there.
 - Test with the language server disabled before testing it enabled.
 - Use a local Nova registry file for language-server work before considering an external registry contribution.
 - Never open a PR, publish an extension or registry, create a release, or enable unattended updates without explicit user authorization.

@@ -97,9 +97,7 @@ with an extended `PATH` covering `~/.local/bin`, the mise and asdf shims,
 `/opt/homebrew/bin`, `/usr/local/bin`, `~/.mix/escripts`, and Nova's own
 `Tools/bin`.
 
-If `mix` still is not found, either put it on one of those paths or run
-`scripts/install-expert-for-nova.sh` from the source repository, which also
-extends the launchd `PATH` that GUI apps inherit.
+If `mix` still is not found, put it on one of those paths.
 
 ### Commands (Command Palette / Extensions menu)
 
@@ -135,23 +133,58 @@ provides **project-wide** completion, diagnostics, hover, formatting, and
 navigation. Offline completions in this extension only cover the current file
 plus a fixed catalog — they are not a substitute for Expert.
 
-The extension does **not** download or manage Expert. Use the local registry
-draft and/or:
+The extension does **not** download or manage Expert. Nova does: install the
+Expert package under Settings → Tools, then enable it for `elixir`, `heex`, and
+`eex` under Settings → Languages. Fully quit Nova (Cmd-Q) and reopen a Mix
+project (`mix.exs` as root).
 
-```sh
-scripts/install-expert-for-nova.sh
+**No binary should be copied anywhere.** Nova itself runs with a bare `PATH`,
+but it launches language servers with a login-shell `PATH` plus its own
+`Tools/bin`, so Expert reaches `erl`, `elixir`, and `mix` unaided. That PATH
+puts user directories **ahead** of `Tools/bin`, so a copy of `expert` in
+`~/.local/bin` does not merely duplicate the managed install — it silently
+overrides it, including across upgrades.
+
+Nova reports the binary it actually resolved in Settings → Languages → Elixir →
+Expert, under **Location**. That field is the fastest diagnostic there is: if it
+reads `not found` while the package is installed and showing as active, the
+command is not resolvable on the PATH Nova searches, and nothing else you change
+will matter. A **dangling symlink earlier on that PATH produces exactly this**,
+because a broken link is not executable — and `command -v expert` also reports
+"not found" for it, so the shadowing copy stays invisible unless you look for it
+with `ls -l`.
+
+### Expert needs a writable working directory
+
+Nova starts language servers with an empty working directory, so the process
+inherits cwd `/` — the sealed, **read-only** system volume on macOS. Expert
+writes relative to cwd during `Application.start` and dies before serving a
+single request:
+
+```
+Starting language server; binary: "expert", args: ["--stdio"], workdir: ""
+Kernel pid terminated (application_controller)
+  {badmatch,{error,erofs}}  lib/expert/application.ex:91
 ```
 
-Then fully quit Nova (Cmd-Q) and reopen a Mix project (`mix.exs` as root).
+`erofs` is errno for read-only file system. There is no registry key for a
+working directory — Nova's language-server schema is only `id`, `name`,
+`languages`, `package`, `command`, `root_markers`, and `extensions_replaceable`
+— so until Expert tolerates a read-only cwd, this needs the launcher to start it
+from somewhere writable. Not every server is affected: ELP survives cwd `/`
+because it never writes there.
 
 ### Expert troubleshooting (hard-won)
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Hover / cross-file completion empty; log says `before engine … Ignoring` | Project engine not finished (or stuck) | Wait for `Engine initialized for project …` in `.expert/expert.log`. If stuck: quit Nova, `pkill -f build_engine.exs`, `EXPERT_CLEAN_ENGINE=1 scripts/install-expert-for-nova.sh`, reopen |
-| Language settings show Expert on, but no log activity | Nova GUI PATH is often only `/usr/bin:/bin` — cannot find `expert` (registry empty, mise/Homebrew invisible) | Run the install script (links Expert into `~/.local/bin`, mise shims, Homebrew, Nova Tools) **or** Custom Language Server with the absolute path (`mise which expert` / `~/.local/bin/expert`), args `--stdio` |
+| Hover / cross-file completion empty; log says `before engine … Ignoring` | Project engine not finished (or stuck) | Wait for `Engine initialized for project …` in `.expert/expert.log`. If stuck: quit Nova, `pkill -f build_engine.exs`, reopen |
+| Language settings show Expert on, but no log activity | Expert is enabled but not installed | Install the Expert package under Settings → Tools. Confirm `Tools/bin/expert` is a **symlink** into `Tools/packages/expert/` — a plain file there is a stray copy shadowing the managed install |
+| Expert works, then breaks after an upgrade | A copy of `expert` earlier on `PATH` than `Tools/bin` | `command -v expert`. Anything outside `Tools/bin` wins over the managed install and pins you to that old binary; delete it |
 | Watching `project/.expert/expert.log` stays old | Expert may log under the workspace cwd (e.g. monorepo parent) | Also check `~/Developer/nova/.expert/expert.log` if that is where Nova’s process cwd is |
-| Engine never builds | System `erl` wrapper broken when symlinked (common with mise) | Install script writes a direct `erlexec` wrapper; ensure `elixir`/`erl` work in a clean shell |
+| Engine never builds; log shows `Build script exited with status: 126` | An `erl` earlier on `PATH` is a wrapper pinned to a version-manager path that no longer exists | `command -v erl` then read the file. A wrapper hardcoding `ROOTDIR=.../erlang/<version>` breaks the moment that version is upgraded away; delete it so the version manager's own `erl` resolves |
+| Console shows `workdir: ""` then `{badmatch,{error,erofs}}` | Nova starts servers with cwd `/`, which is read-only | Expert must be launched from a writable directory — see "Expert needs a writable working directory" above |
+| Settings → Languages shows `Location: not found`, package installed | Command not resolvable on Nova's PATH, often a **dangling** symlink shadowing it | `ls -l` every hit for the name across `~/.local/bin`, `/opt/homebrew/bin`, and mise/asdf shims. `command -v` hides broken links by reporting "not found" |
 
 Confirm Expert is alive:
 

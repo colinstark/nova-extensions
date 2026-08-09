@@ -123,11 +123,27 @@ brew install gopls                                # or
 go install golang.org/x/tools/gopls@latest
 ```
 
-Then enable gopls for `go` under Settings → Languages. **No PATH setup is
-required.** Nova runs with a bare `PATH` itself, but it launches language
-servers with a login-shell `PATH` plus its own `Tools/bin`, so a gopls
-installed by any of the above is found without wrappers, launchd changes, or an
-absolute Custom Language Server path.
+Then enable gopls for `go` under Settings → Languages. Nova runs with a bare
+`PATH` itself, but it launches language servers with a login-shell `PATH` plus
+its own `Tools/bin`, so a gopls installed by any of the above is found without
+launchd changes or an install script.
+
+Two checks when nothing happens, in order:
+
+1. **Is it enabled?** `go` ships disabled for gopls in Nova's language-server
+   settings, so a correctly installed gopls still does nothing until you turn
+   it on under Settings → Languages.
+2. **What did Nova resolve?** Settings → Languages → Go → gopls reports the
+   binary it found under **Location**. `not found` means the command is not on
+   the PATH Nova searches — and a **dangling symlink** earlier on that PATH
+   causes exactly that while hiding from `command -v`, which reports "not
+   found" for a broken link rather than naming it. Use `ls -l`.
+
+If `Location` shows a path and gopls still does nothing, it started and died —
+read the Extension Console for the reason. Nova launches servers with an empty
+working directory (cwd `/`, read-only on macOS), which is fatal to a server that
+writes relative to cwd. gopls keeps its state in `GOCACHE`/`TMPDIR` rather than
+cwd, so it should be unaffected, but the console is what settles it.
 
 ### Why gopls cannot be installed from Nova's registry
 
