@@ -75,6 +75,28 @@ FORMAT_ON_SAVE_BUNDLES = {
     },
 }
 
+# Bundles whose only runtime code is a language-server readiness check.
+#
+# These are otherwise syntax bundles: no format-on-save, no tasks, no commands.
+# They exist because a missing language server degrades silently — highlighting
+# and offline completions keep working while hover and diagnostics quietly do
+# not — so the check warns once instead. Kept separate from
+# FORMAT_ON_SAVE_BUNDLES so that "may ship runtime code" does not imply "must
+# ship a formatter, commands, and tasks".
+READINESS_ONLY_BUNDLES = {
+    "Erlang.novaextension": {
+        "activation_languages": {"erlang"},
+        "optional_activation": {
+            "onWorkspaceContains:rebar.config",
+            "onWorkspaceContains:erlang.mk",
+        },
+        "required_scripts": ("main.js", "elp-check.js"),
+    },
+}
+
+# Any bundle allowed to have a Scripts directory at all.
+RUNTIME_BUNDLES = set(FORMAT_ON_SAVE_BUNDLES) | set(READINESS_ONLY_BUNDLES)
+
 
 def error(message: str) -> None:
     ERRORS.append(message)
@@ -182,6 +204,58 @@ def validate_issue_matcher(
             error(f"{manifest_path}: {name} supplies no capture index for {field}")
     if "severity" not in supplied:
         error(f"{manifest_path}: {name} supplies no severity")
+
+
+def validate_readiness_runtime(
+    bundle: pathlib.Path, manifest: dict, spec: dict
+) -> None:
+    """A readiness-check bundle: runtime code, but no formatter or commands.
+
+    Deliberately stricter than format-on-save on scope — a stray `commands` or
+    `tasks` category here means the bundle has outgrown this category and
+    should move to its own spec rather than quietly widening this one.
+    """
+    manifest_path = bundle / "extension.json"
+    if manifest.get("main") != "main.js":
+        error(f"{manifest_path}: main must be main.js for a readiness check")
+
+    activation = set(manifest.get("activationEvents") or [])
+    expected = {f"onLanguage:{name}" for name in spec["activation_languages"]}
+    optional = set(spec.get("optional_activation") or set())
+    missing_activation = sorted(expected - activation)
+    if missing_activation:
+        error(f"{manifest_path}: activationEvents missing {missing_activation}")
+    unexpected_activation = sorted(activation - expected - optional)
+    if unexpected_activation:
+        error(
+            f"{manifest_path}: unexpected activationEvents "
+            f"{unexpected_activation}"
+        )
+
+    # The check spawns `which` and stats candidate paths; nothing more.
+    entitlements = manifest.get("entitlements")
+    if not isinstance(entitlements, dict):
+        error(f"{manifest_path}: readiness check needs entitlements")
+    else:
+        if entitlements.get("process") is not True:
+            error(f"{manifest_path}: entitlements.process must be true")
+        if entitlements.get("filesystem") != "readonly":
+            error(f"{manifest_path}: entitlements.filesystem must be readonly")
+
+    for extra in ("commands", "tasks"):
+        if extra in manifest:
+            error(
+                f"{manifest_path}: readiness-only bundles must not declare "
+                f"{extra}"
+            )
+
+    scripts_dir = bundle / "Scripts"
+    for script in spec["required_scripts"]:
+        if not (scripts_dir / script).exists():
+            error(f"{bundle}: missing Scripts/{script}")
+    for present in sorted(scripts_dir.glob("*.js")):
+        if present.name not in spec["required_scripts"]:
+            error(f"{bundle}: unexpected Scripts/{present.name}")
 
 
 def validate_format_on_save_runtime(
@@ -413,8 +487,11 @@ def validate_manifest(bundle: pathlib.Path) -> None:
         error(f"{manifest_path}: organization must be Stark")
 
     runtime_spec = FORMAT_ON_SAVE_BUNDLES.get(bundle.name)
+    readiness_spec = READINESS_ONLY_BUNDLES.get(bundle.name)
     if runtime_spec:
         validate_format_on_save_runtime(bundle, manifest, runtime_spec)
+    elif readiness_spec:
+        validate_readiness_runtime(bundle, manifest, readiness_spec)
     elif "entitlements" in manifest or "main" in manifest:
         error(f"{manifest_path}: syntax bundles must not have runtime code")
 
@@ -652,7 +729,7 @@ def validate_bundle(bundle: pathlib.Path) -> None:
         if not (bundle / required).exists():
             error(f"{bundle}: missing {required}")
     scripts_dir = bundle / "Scripts"
-    if scripts_dir.exists() and bundle.name not in FORMAT_ON_SAVE_BUNDLES:
+    if scripts_dir.exists() and bundle.name not in RUNTIME_BUNDLES:
         error(f"{bundle}: Scripts directory is not allowed")
 
 

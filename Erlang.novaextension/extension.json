@@ -3,10 +3,20 @@
     "name": "Erlang",
     "organization": "Stark",
     "description": "Tree-sitter language support and rich offline completions for Erlang and OTP.",
-    "version": "0.2.3",
+    "version": "0.3.0",
     "bugs": "https://github.com/colinstark/nova-extensions/issues",
     "repository": "https://github.com/colinstark/nova-extensions",
     "license": "MIT",
     "categories": ["languages", "completions"],
-    "min_runtime": "14"
+    "min_runtime": "14",
+    "main": "main.js",
+    "activationEvents": [
+        "onLanguage:erlang",
+        "onWorkspaceContains:rebar.config",
+        "onWorkspaceContains:erlang.mk"
+    ],
+    "entitlements": {
+        "process": true,
+        "filesystem": "readonly"
+    }
 }

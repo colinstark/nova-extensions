@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0
+
+- Warn once on activate when ELP cannot be found, and log where it resolved.
+  Without ELP there is no hover, no go-to-definition, and no project-wide
+  diagnostics, while highlighting and offline completions keep working — so the
+  loss is easy to miss. This is the first runtime code in this bundle; it spawns
+  nothing but `which` and reads no files outside the search paths it probes.
+- Warn once when the workspace has a `rebar.config` but no `rebar3` on `PATH`.
+  ELP runs `rebar3 as test version` to load a rebar3 project and, when that
+  spawn fails, reports only `No such file or directory (os error 2)` — an error
+  naming neither tool. The warning also says to fully quit and reopen Nova after
+  installing, because ELP caches the failed project load and otherwise appears
+  unchanged.
+- Document both failures in the README, including that Nova reports the binary
+  it actually resolved under Settings → Languages → Erlang → ELP as `Location`,
+  and that a dangling symlink earlier on `PATH` produces `not found` there while
+  staying invisible to `command -v`.
+
 ## 0.2.3
 
 - Replace the extension icon.
