@@ -9,3 +9,6 @@ registry/registry.json
 erl_crash.dump
 .expert/
 
+
+# Nova per-workspace state (written by extension readiness checks)
+.nova/
