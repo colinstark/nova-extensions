@@ -167,12 +167,37 @@ Kernel pid terminated (application_controller)
   {badmatch,{error,erofs}}  lib/expert/application.ex:91
 ```
 
-`erofs` is errno for read-only file system. There is no registry key for a
-working directory — Nova's language-server schema is only `id`, `name`,
+`erofs` is errno for read-only file system. This is not configurable away: the
+registry schema has no working-directory key — it is only `id`, `name`,
 `languages`, `package`, `command`, `root_markers`, and `extensions_replaceable`
-— so until Expert tolerates a read-only cwd, this needs the launcher to start it
-from somewhere writable. Not every server is affected: ELP survives cwd `/`
-because it never writes there.
+— and an extension-launched `LanguageClient` receives `/` as well, which was
+verified rather than assumed. Not every server is affected: ELP survives cwd `/`
+because it never writes there, so do not carry this workaround over to it.
+
+Until Expert tolerates a read-only working directory, start it through the
+launcher shipped in this bundle:
+
+```sh
+cp Elixir.novaextension/bin/expert-launcher.sh ~/.local/bin/expert
+chmod +x ~/.local/bin/expert
+```
+
+Then fully quit and reopen Nova. `~/.local/bin` sits ahead of Nova's
+`Tools/bin` on the PATH Nova searches, so this is what `expert` resolves to; the
+script `cd`s somewhere writable and execs the Nova-managed binary, whose name it
+reads from `nova-receipt.json` so it survives upgrades. Nothing about the
+managed install is modified.
+
+Use `cp`, **never** `ln -s` onto an existing `expert`. Copying onto a symlink
+writes through it to the target — that is how a Nova-managed Expert binary got
+overwritten with a shell script while this bug was being tracked down.
+
+Two consequences worth knowing. `expert.log` moves to
+`~/Library/Caches/expert-lsp/.expert/expert.log`, so the project-local path
+below goes stale unless the caller sets `EXPERT_CWD` to the project root. And
+because a bare `expert` on `PATH` is now the launcher, reproducing the crash
+requires invoking the release binary by its absolute path — a `PATH`-resolved
+`expert` silently changes directory first and appears to work.
 
 ### Expert troubleshooting (hard-won)
 

@@ -4,9 +4,18 @@
 
 - Remove `scripts/install-expert-for-nova.sh` and rely on Nova's managed
   install. Expert is a `pkg:github` asset package: Settings → Tools installs
-  it, Settings → Languages enables it, and nothing else is required. Nova
-  launches language servers with a login-shell PATH plus its own `Tools/bin`,
-  so Expert reaches `erl`, `elixir`, and `mix` unaided.
+  it and Settings → Languages enables it. Nova launches language servers with a
+  login-shell PATH plus its own `Tools/bin`, so Expert reaches `erl`, `elixir`,
+  and `mix` unaided.
+- Ship `bin/expert-launcher.sh`, and stop claiming a managed install alone is
+  sufficient. Nova starts language servers with no working directory, so the
+  process inherits `/` — read-only on macOS — and Expert dies with
+  `{badmatch,{error,erofs}}` during `Application.start`, leaving no log and no
+  process, which is indistinguishable from never having been launched. The
+  launcher starts Expert from a writable directory and reads the binary name
+  from `nova-receipt.json` so it survives upgrades; it modifies nothing about
+  the managed install. This is a workaround pending an upstream fix, and it is
+  Expert-specific — ELP survives cwd `/` and must not get the same treatment.
 - Stop the activation warning and the format-on-save failure notice telling
   users to run that script. They now point at Nova's Tools UI and at installing
   Elixir normally.
