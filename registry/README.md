@@ -12,13 +12,22 @@ during acceptance testing.
 
 ## Status
 
-- Expert v0.1.8 uses official `darwin_arm64` and `darwin_amd64` release assets
-  from **`expert-lsp/expert`** (not the old `elixir-lang/expert` path).
-- gopls v0.23.0 intentionally uses a `pkg:golang` candidate definition. Nova's
-  public registry currently contains no Go package example. This entry is a
-  local capability probe, not a publication-ready claim.
-- ELP 2026-06-10 uses official Apple Silicon and Intel macOS archives built
-  against OTP 27.3. Use Homebrew or a custom server for another OTP build.
+Checked against upstream on 2026-08-09.
+
+- Expert **v0.1.8** (2026-07-27) uses official `darwin_arm64` and `darwin_amd64`
+  release assets from **`expert-lsp/expert`** (not the old `elixir-lang/expert`
+  path). This is the current latest; `nightly` exists but is a pre-release.
+- ELP **2026-08-07** uses official Apple Silicon and Intel macOS archives built
+  against **OTP 28.5**. Upstream now ships otp-27.3, otp-28.5, and otp-29 builds
+  of each architecture, so pick the asset matching your OTP rather than assuming
+  one exists — earlier releases offered 27.3 only. Verified before pinning: the
+  archive contains a single `elp` at its root, reports
+  `elp 1.1.0+build-2026-08-07`, and loads a rebar3 project under an OTP 29
+  runtime.
+- gopls **v0.23.0** (2026-07-09) declares **no `package`** and resolves from
+  PATH. Every gopls release from v0.17.1 through v0.23.0 attaches zero assets
+  (checked via the releases API), and Nova 14.1 rejects `pkg:golang` outright,
+  so there is nothing for Nova to install. See the gopls section below.
 
 ## Expert and ELP install from Nova
 

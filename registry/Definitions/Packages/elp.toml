@@ -6,16 +6,16 @@ licenses = ["Apache-2.0"]
 categories = ["LSP"]
 
 [source]
-id = "pkg:github/WhatsApp/erlang-language-platform@2026-06-10"
+id = "pkg:github/WhatsApp/erlang-language-platform@2026-08-07"
 
 [[source.asset]]
 target = "darwin_arm64"
-file = "elp-macos-aarch64-apple-darwin-otp-27.3.tar.gz"
+file = "elp-macos-aarch64-apple-darwin-otp-28.5.tar.gz"
 bin = "elp"
 
 [[source.asset]]
 target = "darwin_x64"
-file = "elp-macos-x86_64-apple-darwin-otp-27.3.tar.gz"
+file = "elp-macos-x86_64-apple-darwin-otp-28.5.tar.gz"
 bin = "elp"
 
 [bin]
