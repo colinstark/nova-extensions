@@ -85,7 +85,7 @@
           "trigger": "gowg",
           "scope": "editor",
           "syntax": "go",
-          "content": "var wg sync.WaitGroup\nfor _, ${1:item} := range ${2:items} {\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\t$0\n\t}()\n}\nwg.Wait()\n"
+          "content": "var wg sync.WaitGroup\nfor _, ${1:item} := range ${2:items} {\n\t${1:item} := ${1:item}\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\t$0\n\t}()\n}\nwg.Wait()\n"
         },
         {
           "name": "HTTP handler",

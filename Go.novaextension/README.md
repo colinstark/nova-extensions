@@ -4,10 +4,9 @@ Tree-sitter language support for Go projects on Nova 14 or newer.
 
 Without a language server the extension provides highlighting, folding,
 symbols, comments, indentation, matching pairs, predeclared identifiers,
-workspace-indexed symbols, contextual APIs for commonly used Go standard
-library packages, Go tasks and commands, and optional format on save via
-`gofmt`. Third-party package catalogs are deliberately left to gopls because
-package versions and import aliases are project-specific.
+workspace-indexed symbols, common declarations, Go tasks and commands, and
+optional format on save via `gofmt`. Package APIs are deliberately left to
+gopls because versions and import aliases are project-specific.
 
 ## Format on save
 
@@ -145,20 +144,22 @@ working directory (cwd `/`, read-only on macOS), which is fatal to a server that
 writes relative to cwd. gopls keeps its state in `GOCACHE`/`TMPDIR` rather than
 cwd, so it should be unaffected, but the console is what settles it.
 
-### Why gopls cannot be installed from Nova's registry
+### Nova Tools capability probe and manual installation
 
-Every other server in this repository installs itself through Nova's Tools UI.
-gopls cannot, for two independent reasons:
+The local registry lists gopls in Nova's Tools UI as an experimental
+`pkg:golang` capability probe. This models the intended managed-install flow,
+but Nova 14.1 cannot complete it for two independent reasons:
 
 - gopls attaches **no binaries** to its GitHub releases, so there is nothing
   for `pkg:github` or `pkg:generic` to download.
 - Nova 14.1 rejects the source type that would build it from source:
   `This version does not support the package type "golang"`.
 
-The registry entry therefore declares no package and resolves `gopls` from
-`PATH`, matching Panic's own `sourcekit-lsp` definition, which omits `package`
-for the same reason. Installing gopls yourself is not a workaround for a
-missing script — it is the only path Nova 14.1 supports.
+If the Tools UI reports `This version does not support the package type
+"golang"`, install gopls with one of the commands above, fully quit and reopen
+Nova, and enable it under Settings → Languages → Go. The registry command is
+still `gopls`, so Nova finds the manual install through its login-shell PATH.
+Confirm the resolved executable under **Location**.
 
 This extension does not download or redistribute gopls.
 

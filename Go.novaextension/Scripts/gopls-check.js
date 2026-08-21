@@ -146,6 +146,62 @@ function findGoplsBinary() {
   return null;
 }
 
+function discoveryPath() {
+  let existing = null;
+  try {
+    existing =
+      (typeof nova.environment !== "undefined" &&
+        nova.environment &&
+        (nova.environment.PATH || nova.environment.path)) ||
+      null;
+  } catch (error) {
+    existing = null;
+  }
+  return core.buildToolPath(
+    expand,
+    typeof existing === "string" ? existing : null
+  );
+}
+
+function runWhich(name) {
+  return new Promise((resolve) => {
+    let process;
+    try {
+      process = new Process("/usr/bin/env", {
+        args: ["which", name],
+        env: { PATH: discoveryPath() },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (error) {
+      resolve(null);
+      return;
+    }
+
+    let stdout = "";
+    process.onStdout((line) => {
+      stdout += line;
+    });
+    process.onDidExit((status) => {
+      if (status !== 0) {
+        resolve(null);
+        return;
+      }
+      const path = stdout.trim().split("\n")[0];
+      resolve(path && isExecutableFile(path) ? path : null);
+    });
+    try {
+      process.start();
+    } catch (error) {
+      resolve(null);
+    }
+  });
+}
+
+async function checkGoToolchain(which) {
+  const find = typeof which === "function" ? which : runWhich;
+  return Boolean(await find("go"));
+}
+
 /**
  * Warn at most once per workspace.
  *
@@ -195,7 +251,20 @@ async function checkGoplsReadiness() {
   }
 
   if (found) {
-    console.log(`Go extension: gopls available at ${found}`);
+    if (!(await checkGoToolchain())) {
+      console.error(
+        `Go extension: gopls is present at ${found}, but it is not ready: ` +
+          "go is missing from PATH. gopls starts without it but cannot load workspace folders."
+      );
+      notifyOnce(
+        "go-missing",
+        "Go toolchain not found",
+        "gopls is installed, but the go command is missing from PATH, so it cannot load this workspace. Install Go normally, then fully quit and reopen Nova."
+      );
+      return;
+    }
+
+    console.log(`Go extension: gopls and go are ready at ${found}`);
     console.log(
       "If Nova's registry is not launching gopls, set a Custom Language " +
         "Server to that absolute path with no arguments. Note that gopls " +
@@ -207,8 +276,8 @@ async function checkGoplsReadiness() {
     return;
   }
 
-  // Nova cannot install gopls: its releases carry no binaries and Nova 14.1
-  // rejects pkg:golang. Any normal install works, though — Nova launches
+  // The local registry exposes a pkg:golang capability probe, but Nova 14.1
+  // rejects that package type. Any normal install works — Nova launches
   // language servers with a login-shell PATH, so no further setup follows.
   console.error(
     "Go extension: gopls not found in GOBIN, GOPATH/bin, ~/go/bin, " +
@@ -216,7 +285,8 @@ async function checkGoplsReadiness() {
       "Hover, go-to-definition, and diagnostics require gopls. Install it " +
       "with: mise use -g go:golang.org/x/tools/gopls@latest, brew install " +
       "gopls, or go install golang.org/x/tools/gopls@latest — then reopen " +
-      "Nova. Nova cannot install gopls itself; it ships no release binaries."
+      "Nova. If Nova's Tools UI rejects pkg:golang, use one of these manual " +
+      "install routes; gopls ships no release binaries."
   );
 
   notifyOnce(
@@ -228,6 +298,8 @@ async function checkGoplsReadiness() {
 
 module.exports = {
   checkGoplsReadiness,
+  checkGoToolchain,
   findGoplsBinary,
   fixedCandidatePaths,
+  discoveryPath,
 };

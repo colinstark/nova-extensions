@@ -2,21 +2,27 @@
 
 ## Unreleased
 
+- Keep fallback completions to keywords, predeclared identifiers, declarations,
+  and indexed local symbols; package APIs remain gopls's responsibility.
+- Probe `go` before reporting gopls ready.
+- Keep the clips while omitting the `clips` library category, which Nova 14.1's
+  native validator rejects even for its bundled Clips template. Make the
+  WaitGroup clip safe under Go 1.21 loop-variable semantics.
+
 - Remove `scripts/install-gopls-for-nova.sh`. Nova launches language servers
   with a login-shell PATH plus its own `Tools/bin`, so gopls reaches `go`
   without help; the script's copies in `~/.local/bin` and `Tools/bin` were not
   merely redundant but actively harmful, because that PATH puts user
   directories ahead of `Tools/bin` and the copies shadowed everything else.
-- Drop the `pkg:golang` gopls package from the local registry. gopls attaches
-  no assets to its releases, and Nova 14.1 rejects the source type with
-  `This version does not support the package type "golang"`. The language
-  server definition now declares no `package` and resolves from PATH, matching
-  Panic's own `sourcekit-lsp` entry.
+- Restore the `pkg:golang` gopls package as an explicit local-registry
+  capability probe. Nova 14.1 still rejects the source type with `This version
+  does not support the package type "golang"`, so Homebrew, mise, and
+  `go install` remain the documented fallbacks resolved from PATH.
 - Document installing gopls with mise, Homebrew, or `go install`, and that no
   PATH setup follows.
 - Stop the activation warning telling users to run the deleted script. It now
-  offers the three normal install routes and states that Nova cannot install
-  gopls itself.
+  offers the three normal install routes and explains the `pkg:golang` probe's
+  expected Nova 14.1 failure.
 - Test at Cursor for `Fuzz*` uses `-fuzz` (with `-fuzztime 10s`) instead of
   seed-only `-run`.
 - Terminate in-flight `gofmt` processes on dispose and when a tab closes.
