@@ -18,16 +18,28 @@ Checked against upstream on 2026-08-09.
   release assets from **`expert-lsp/expert`** (not the old `elixir-lang/expert`
   path). This is the current latest; `nightly` exists but is a pre-release.
 - ELP **2026-08-07** uses official Apple Silicon and Intel macOS archives built
-  against **OTP 28.5**. Upstream now ships otp-27.3, otp-28.5, and otp-29 builds
-  of each architecture, so pick the asset matching your OTP rather than assuming
-  one exists — earlier releases offered 27.3 only. Verified before pinning: the
-  archive contains a single `elp` at its root, reports
-  `elp 1.1.0+build-2026-08-07`, and loads a rebar3 project under an OTP 29
-  runtime.
-- gopls **v0.23.0** (2026-07-09) declares **no `package`** and resolves from
-  PATH. Every gopls release from v0.17.1 through v0.23.0 attaches zero assets
-  (checked via the releases API), and Nova 14.1 rejects `pkg:golang` outright,
-  so there is nothing for Nova to install. See the gopls section below.
+  against **OTP 27.3** — deliberately the *lowest* OTP build in the release, not
+  the newest. Upstream ships otp-27.3, otp-28.5, and otp-29 builds of each
+  architecture, and the `otp-XX` tag is a floor rather than an exact match: the
+  binary is self-contained Rust (`otool -L` shows only CoreFoundation,
+  CoreServices, libiconv, libSystem — nothing from Erlang), and the OTP coupling
+  lives in the embedded erlang-service beams, which load on newer runtimes but
+  not older ones. Pinning 27.3 therefore covers OTP 27, 28, and 29 with one
+  asset per architecture. Verified before pinning: both archives contain a
+  single `elp` at their root, the binary reports
+  `elp 1.1.0+build-2026-08-07`, and all three builds run identically under an
+  OTP 29 runtime — each reports `L1262 variable 'Unbound' is unbound` on a
+  deliberately broken module, which is an `erl_lint` code and so proves the
+  beam-based service actually started rather than failing silently.
+  **OTP 26 is out of scope**: the 2026-08-07 release dropped the otp-26.2 asset
+  that 2026-06-10 carried, so serving OTP 26 would mean pinning a stale ELP.
+  The backward-failure direction (27.3 build on an OTP 26 runtime) is inferred
+  from the BEAM version rule, not measured — only OTP 29 is installed here.
+- gopls **v0.23.0** (2026-07-09) is listed as an experimental `pkg:golang`
+  capability probe. Every gopls release from v0.17.1 through v0.23.0 attaches
+  zero binary assets (checked via the releases API), and Nova 14.1 rejects
+  `pkg:golang`, so manual installation remains required on that Nova version.
+  See the gopls section below.
 
 ## Expert and ELP install from Nova
 
@@ -94,10 +106,11 @@ When a server starts and then vanishes, read the Extension Console before
 changing any setting. It is the only place the exit reason appears, and it is
 what turned this from a week of guessing into one line.
 
-## gopls: no package, resolved from PATH
+## gopls: pkg:golang capability probe with manual fallback
 
-gopls is the one server here that Nova cannot install. Two independent reasons,
-both verified rather than assumed:
+The registry deliberately exposes gopls as a `pkg:golang` package so the Tools
+UI models the managed-install flow we want and can probe future Nova support.
+Nova 14.1 cannot complete that install for two independent reasons:
 
 - The `golang/tools` releases from `gopls/v0.20.0` through `gopls/v0.23.0`
   attach **zero assets** (checked via the GitHub releases API), so there is no
@@ -106,11 +119,11 @@ both verified rather than assumed:
   `pkg:golang` package fails with
   `This version does not support the package type "golang"`.
 
-So `Definitions/LanguageServers/gopls.toml` declares **no `package`**, and
-there is no `Definitions/Packages/gopls.toml`. Nova then resolves `gopls` from
-`PATH`. This is Panic's own pattern — `sourcekit-lsp` in the official registry
-likewise omits `package`, because it ships with the user's toolchain rather
-than being installable.
+`Definitions/Packages/gopls.toml` therefore remains a **capability probe**, not
+a claim that Nova 14.1 can install gopls. When Nova reports `This version does
+not support the package type "golang"`, install gopls manually. The associated
+language-server command is still `gopls`, so Nova resolves that manual install
+from its login-shell PATH.
 
 Users install gopls once, by any normal route:
 
@@ -120,7 +133,10 @@ brew install gopls                                # or
 go install golang.org/x/tools/gopls@latest
 ```
 
-No launchd change and no install script. gopls is also unaffected by the
+After installation, fully quit and reopen Nova, enable gopls under Settings →
+Languages → Go, and confirm **Location** points to the installed executable.
+No launchd change, Custom Language Server, or install script is needed. gopls
+is also unaffected by the
 empty-workdir trap in the sense that matters here — it keeps its caches in
 `GOCACHE`/`TMPDIR` rather than cwd — but confirm rather than assume it, the
 same way ELP and Expert were checked.

@@ -1,0 +1,15 @@
+# Local Nova 14 capability probe. Nova 14.1 currently rejects pkg:golang, so
+# this entry makes the intended managed-install model visible in the Tools UI
+# but manual installation remains the supported fallback.
+id = "gopls"
+name = "gopls"
+description = "The official Go language server."
+homepage = "https://pkg.go.dev/golang.org/x/tools/gopls"
+licenses = ["BSD-3-Clause"]
+categories = ["LSP"]
+
+[source]
+id = "pkg:golang/golang.org/x/tools/gopls@v0.23.0"
+
+[bin]
+gopls = "golang:gopls"
