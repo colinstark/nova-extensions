@@ -12,8 +12,9 @@ package, command array, and root markers. Syntax names must match the extension.
 
 Expert and ELP have official macOS release assets. ELP publishes separate
 archives by architecture and build-time OTP version. gopls does not attach
-binaries to its GitHub releases. The current local gopls definition is deliberately a
-`pkg:golang` capability probe because Nova's public registry has no Go package
-source example. If Nova rejects it, install the pinned gopls version with
-`go install` and configure it as a Custom Language Server. Do not add
-extension-managed downloads or redistribute the locally built binary.
+binaries to its GitHub releases. The current local gopls definition is
+deliberately a `pkg:golang` capability probe because Nova's public registry has
+no Go package source example. Nova 14.1 rejects it, so install gopls with
+Homebrew, mise, or `go install`; the same registry language-server definition
+then resolves it from Nova's login-shell PATH. Do not add extension-managed
+downloads or redistribute the locally built binary.

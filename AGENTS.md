@@ -28,10 +28,11 @@ testing, packaging, or releases.
   into `~/.local/bin` silently shadows Nova's managed install of the same name.
   Never copy a server binary into a PATH directory.
 - ELP and Expert install from the local registry as `pkg:github` asset
-  packages, through Nova's Tools UI alone. gopls cannot: its releases carry no
-  assets, and Nova 14.1 rejects `pkg:golang` with `This version does not
-  support the package type "golang"`. Its definition therefore declares no
-  `package` and resolves from PATH, matching Panic's own `sourcekit-lsp`.
+  packages, through Nova's Tools UI alone. gopls is deliberately listed as a
+  `pkg:golang` capability probe even though Nova 14.1 rejects that package type
+  with `This version does not support the package type "golang"`. Keep manual
+  Homebrew, mise, and `go install` instructions as the supported fallback; a
+  manually installed gopls resolves from Nova's login-shell PATH.
 - Do not reintroduce an install script for any server. Both were deleted after
   they were shown to shadow the managed install rather than help it. User-
   facing warnings must point at Nova's Tools UI (Expert, ELP) or at a normal

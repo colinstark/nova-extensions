@@ -26,8 +26,8 @@ scripts/validate.sh
 - [ ] Comment toggling, indentation, and automatic pairs behave correctly.
 - [ ] With Expert disabled, keywords, core forms, Kernel functions, guards,
   types, and local symbols complete.
-- [ ] With Expert disabled, `Enum.`, `GenServer.`, `Phoenix.Controller.`,
-  `Ecto.Changeset.`, and `Plug.Conn.` show only their contextual APIs.
+- [ ] With Expert disabled, completion remains focused on stable language forms,
+  Kernel functions, guards, built-in types, declarations, and local symbols.
 - [ ] `.heex` selects HEEx and highlights tags, components, slots, attributes, directives, and injected Elixir.
 - [ ] Inside `~H"""…"""`, only `~H` and the heredoc delimiters retain string styling; the body uses HEEx/HTML styling.
 - [ ] Both braces in `{…}` use bracket styling, including multiline expressions and component attributes.
@@ -46,6 +46,8 @@ scripts/validate.sh
 - [ ] Cursor/selection remains usable after a successful format-on-save.
 - [ ] Missing Mix, formatter errors, and timeouts leave the original document
   and report a concise warning; identical failures stay quiet until success.
+- [ ] The `pipe` clip appears under **Elixir** and expands with linked snippet
+  placeholders even though the bundle omits Nova 14.1's broken `clips` category.
 - [ ] Nested/umbrella project roots pick up the intended `.formatter.exs`.
 - [ ] Format on save works with Expert disabled and still works with Expert
   enabled (does not require the language server).
@@ -80,8 +82,8 @@ scripts/validate.sh
 - [ ] Functions, methods, types, literals, imports, constants, and variables fold correctly.
 - [ ] Comment toggling, indentation, and automatic pairs behave correctly.
 - [ ] With gopls disabled, keywords, built-ins, declaration forms, and local symbols complete.
-- [ ] With gopls disabled, `fmt.`, `strings.`, `http.`, `json.`, and `time.`
-  show only their contextual standard-library APIs.
+- [ ] With gopls disabled, completion remains focused on keywords, predeclared
+  identifiers, declaration forms, and local symbols.
 - [ ] `go.mod`, `go.work`, and `go.sum` select their exact syntaxes.
 - [ ] Directives and metadata highlight; grouped directives fold where applicable.
 - [ ] Stopping gopls does not remove syntax highlighting or fallback completions.
@@ -90,6 +92,8 @@ scripts/validate.sh
 - [ ] Disabling the global preference stops formatting; workspace override can
   force enable/disable independent of the global setting.
 - [ ] `go.mod` / `go.work` / `go.sum` are not reformatted on save.
+- [ ] Go clips appear under **Go** and expand with linked snippet placeholders;
+  `gowg` safely rebinds its range variable for Go 1.21 projects.
 - [ ] Cursor/selection remains usable after a successful format-on-save.
 - [ ] Missing gofmt, syntax errors, and timeouts leave the original document
   and report a concise warning; identical failures stay quiet until success.
@@ -132,9 +136,10 @@ scripts/validate.sh
 - [ ] Expert provides **project-wide** completion (symbols from other files),
   hover, diagnostics, formatting, and definition — not only same-file symbols.
 - [ ] Expert can be disabled, re-enabled, and restarted.
-- [ ] gopls offers **no** package to install — by design. Nova 14.1 rejects
-  `pkg:golang` (`This version does not support the package type "golang"`) and
-  gopls ships no release binaries, so the definition declares no `package`.
+- [ ] gopls appears in Tools as a `pkg:golang` capability probe. On Nova 14.1,
+  attempting the managed install fails clearly with `This version does not
+  support the package type "golang"`; it must not create a partial package or
+  stray `Tools/bin/gopls` file.
 - [ ] With gopls installed by any normal route (`mise use -g
   go:golang.org/x/tools/gopls@latest`, `brew install gopls`, or `go install`),
   Nova finds and starts it with **no** PATH setup, wrapper, or absolute
