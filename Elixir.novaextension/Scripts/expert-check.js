@@ -188,12 +188,12 @@ function findExpertBinary() {
   return null;
 }
 
-function runWhichExpert() {
+function runWhich(name) {
   return new Promise((resolve) => {
     let process;
     try {
       process = new Process("/usr/bin/env", {
-        args: ["which", "expert"],
+        args: ["which", name],
         env: { PATH: discoveryPath() },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -223,6 +223,13 @@ function runWhichExpert() {
       resolve(null);
     }
   });
+}
+
+async function checkExpertToolchain(which) {
+  const find = typeof which === "function" ? which : runWhich;
+  const required = ["erl", "elixir", "mix"];
+  const resolved = await Promise.all(required.map((name) => find(name)));
+  return required.filter((name, index) => !resolved[index]);
 }
 
 /**
@@ -261,9 +268,27 @@ function notifyOnce(key, title, body) {
 }
 
 async function checkExpertReadiness() {
-  const found = findExpertBinary() || (await runWhichExpert());
+  const found = findExpertBinary() || (await runWhich("expert"));
   if (found) {
-    console.log(`Elixir extension: Expert binary available at ${found}`);
+    const missing = await checkExpertToolchain();
+    if (missing.length) {
+      const names = missing.join(", ");
+      console.error(
+        `Elixir extension: Expert is present at ${found}, but it is not ready: ` +
+          `${names} ${missing.length === 1 ? "is" : "are"} missing from PATH. ` +
+          "Expert shells out to the Erlang and Elixir toolchains while loading a project."
+      );
+      notifyOnce(
+        "toolchain-missing",
+        "Expert toolchain incomplete",
+        `Expert is installed, but ${names} ${missing.length === 1 ? "is" : "are"} missing from PATH. Install Erlang and Elixir normally, then fully quit and reopen Nova.`
+      );
+      return;
+    }
+
+    console.log(
+      `Elixir extension: Expert and required runtimes are ready at ${found}`
+    );
     console.log(
       "If Nova's registry is not launching Expert, set a Custom Language " +
         "Server to that absolute path with args: --stdio"
@@ -302,6 +327,7 @@ async function checkExpertReadiness() {
 
 module.exports = {
   checkExpertReadiness,
+  checkExpertToolchain,
   findExpertBinary,
   findInMiseInstalls,
   discoveryPath,

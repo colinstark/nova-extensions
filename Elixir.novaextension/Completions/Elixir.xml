@@ -155,4 +155,115 @@ end</append></behavior></completion>
   $[]
 end</append></behavior></completion>
     </set>
+
+    <set name="elixir.kernel-functions" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="abs" description="abs/1" />
+        <completion string="apply" description="apply/2,3" />
+        <completion string="binary_part" description="binary_part/2,3" />
+        <completion string="bit_size" description="bit_size/1" />
+        <completion string="byte_size" description="byte_size/1" />
+        <completion string="ceil" description="ceil/1" />
+        <completion string="div" description="div/2" />
+        <completion string="elem" description="elem/2" />
+        <completion string="exit" description="exit/1" />
+        <completion string="floor" description="floor/1" />
+        <completion string="function_exported?" description="function_exported?/3" />
+        <completion string="get_and_update_in" description="get_and_update_in/2,3" />
+        <completion string="get_in" description="get_in/2" />
+        <completion string="hd" description="hd/1" />
+        <completion string="inspect" description="inspect/1,2" />
+        <completion string="is_struct" description="is_struct/1,2" />
+        <completion string="length" description="length/1" />
+        <completion string="macro_exported?" description="macro_exported?/3" />
+        <completion string="make_ref" description="make_ref/0" />
+        <completion string="map_size" description="map_size/1" />
+        <completion string="max" description="max/2" />
+        <completion string="min" description="min/2" />
+        <completion string="node" description="node/0,1" />
+        <completion string="pop_in" description="pop_in/2" />
+        <completion string="put_elem" description="put_elem/3" />
+        <completion string="put_in" description="put_in/2,3" />
+        <completion string="rem" description="rem/2" />
+        <completion string="round" description="round/1" />
+        <completion string="self" description="self/0" />
+        <completion string="send" description="send/2" />
+        <completion string="spawn" description="spawn/1,3" />
+        <completion string="spawn_link" description="spawn_link/1,3" />
+        <completion string="spawn_monitor" description="spawn_monitor/1,3" />
+        <completion string="struct" description="struct/1,2" />
+        <completion string="struct!" description="struct!/1,2" />
+        <completion string="throw" description="throw/1" />
+        <completion string="tl" description="tl/1" />
+        <completion string="to_charlist" description="to_charlist/1" />
+        <completion string="to_string" description="to_string/1" />
+        <completion string="trunc" description="trunc/1" />
+        <completion string="tuple_size" description="tuple_size/1" />
+        <completion string="update_in" description="update_in/2,3" />
+    </set>
+
+    <set name="elixir.guards" symbol="function">
+        <behavior><append>($[args])</append></behavior>
+        <completion string="is_atom" description="is_atom/1" />
+        <completion string="is_binary" description="is_binary/1" />
+        <completion string="is_bitstring" description="is_bitstring/1" />
+        <completion string="is_boolean" description="is_boolean/1" />
+        <completion string="is_exception" description="is_exception/1,2" />
+        <completion string="is_float" description="is_float/1" />
+        <completion string="is_function" description="is_function/1,2" />
+        <completion string="is_integer" description="is_integer/1" />
+        <completion string="is_list" description="is_list/1" />
+        <completion string="is_map" description="is_map/1" />
+        <completion string="is_map_key" description="is_map_key/2" />
+        <completion string="is_nil" description="is_nil/1" />
+        <completion string="is_number" description="is_number/1" />
+        <completion string="is_pid" description="is_pid/1" />
+        <completion string="is_port" description="is_port/1" />
+        <completion string="is_reference" description="is_reference/1" />
+        <completion string="is_struct" description="is_struct/1,2" />
+        <completion string="is_tuple" description="is_tuple/1" />
+    </set>
+
+    <set name="elixir.types" symbol="type">
+        <behavior><append>()</append></behavior>
+        <completion string="any" description="any/0" />
+        <completion string="arity" description="arity/0" />
+        <completion string="as_boolean" description="as_boolean/1" />
+        <completion string="atom" description="atom/0" />
+        <completion string="binary" description="binary/0" />
+        <completion string="bitstring" description="bitstring/0" />
+        <completion string="boolean" description="boolean/0" />
+        <completion string="byte" description="byte/0" />
+        <completion string="char" description="char/0" />
+        <completion string="charlist" description="charlist/0" />
+        <completion string="dynamic" description="dynamic/0" />
+        <completion string="float" description="float/0" />
+        <completion string="fun" description="fun/0" />
+        <completion string="function" description="function/0" />
+        <completion string="identifier" description="identifier/0" />
+        <completion string="integer" description="integer/0" />
+        <completion string="iodata" description="iodata/0" />
+        <completion string="iolist" description="iolist/0" />
+        <completion string="keyword" description="keyword/0" />
+        <completion string="list" description="list/0" />
+        <completion string="map" description="map/0" />
+        <completion string="maybe_improper_list" description="maybe_improper_list/0" />
+        <completion string="mfa" description="mfa/0" />
+        <completion string="module" description="module/0" />
+        <completion string="neg_integer" description="neg_integer/0" />
+        <completion string="nil" description="nil/0" />
+        <completion string="no_return" description="no_return/0" />
+        <completion string="node" description="node/0" />
+        <completion string="non_neg_integer" description="non_neg_integer/0" />
+        <completion string="none" description="none/0" />
+        <completion string="number" description="number/0" />
+        <completion string="pid" description="pid/0" />
+        <completion string="port" description="port/0" />
+        <completion string="pos_integer" description="pos_integer/0" />
+        <completion string="reference" description="reference/0" />
+        <completion string="struct" description="struct/0" />
+        <completion string="term" description="term/0" />
+        <completion string="timeout" description="timeout/0" />
+        <completion string="tuple" description="tuple/0" />
+    </set>
 </completions>

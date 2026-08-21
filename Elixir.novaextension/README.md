@@ -8,9 +8,8 @@ Tree-sitter language support for Elixir, HEEx, and EEx on Nova 14 or newer.
 - Code folding and document symbols
 - Comments, indentation, and matching pairs
 - Stable language forms, Kernel functions, guards, built-in types, and sigils
-- Contextual completions for common standard-library, OTP, Phoenix, Ecto,
-  Plug, Mix, ExUnit, and Logger modules
-- Completions for symbols indexed from the current workspace
+- Focused fallback completions for stable Kernel functions, guards, built-in
+  types, common declarations, and symbols indexed from the current workspace
 - Optional format on save via the project's `mix format`
 
 ## Format on save
@@ -131,7 +130,7 @@ Nova 14 can connect this syntax to
 [Expert](https://expert-lsp.org/), the official Elixir language server. Expert
 provides **project-wide** completion, diagnostics, hover, formatting, and
 navigation. Offline completions in this extension only cover the current file
-plus a fixed catalog — they are not a substitute for Expert.
+plus a small stable core — they are not a substitute for Expert.
 
 The extension does **not** download or manage Expert. Nova does: install the
 Expert package under Settings → Tools, then enable it for `elixir`, `heex`, and
@@ -154,7 +153,7 @@ because a broken link is not executable — and `command -v expert` also reports
 "not found" for it, so the shadowing copy stays invisible unless you look for it
 with `ls -l`.
 
-### Expert needs a writable working directory
+### Expert and Nova's working directory
 
 Nova starts language servers with an empty working directory, so the process
 inherits cwd `/` — the sealed, **read-only** system volume on macOS. Expert
@@ -174,30 +173,12 @@ registry schema has no working-directory key — it is only `id`, `name`,
 verified rather than assumed. Not every server is affected: ELP survives cwd `/`
 because it never writes there, so do not carry this workaround over to it.
 
-Until Expert tolerates a read-only working directory, start it through the
-launcher shipped in this bundle:
-
-```sh
-cp Elixir.novaextension/bin/expert-launcher.sh ~/.local/bin/expert
-chmod +x ~/.local/bin/expert
-```
-
-Then fully quit and reopen Nova. `~/.local/bin` sits ahead of Nova's
-`Tools/bin` on the PATH Nova searches, so this is what `expert` resolves to; the
-script `cd`s somewhere writable and execs the Nova-managed binary, whose name it
-reads from `nova-receipt.json` so it survives upgrades. Nothing about the
-managed install is modified.
-
-Use `cp`, **never** `ln -s` onto an existing `expert`. Copying onto a symlink
-writes through it to the target — that is how a Nova-managed Expert binary got
-overwritten with a shell script while this bug was being tracked down.
-
-Two consequences worth knowing. `expert.log` moves to
-`~/Library/Caches/expert-lsp/.expert/expert.log`, so the project-local path
-below goes stale unless the caller sets `EXPERT_CWD` to the project root. And
-because a bare `expert` on `PATH` is now the launcher, reproducing the crash
-requires invoking the release binary by its absolute path — a `PATH`-resolved
-`expert` silently changes directory first and appears to work.
+Do not copy or wrap the managed binary in a directory on PATH. Nova searches
+the login-shell PATH before `Tools/bin`, so a wrapper silently shadows the
+managed installation and prevents Tools upgrades from taking effect. If the
+console shows this `erofs` failure, keep the managed installation intact and
+track the upstream Expert fix; the extension cannot configure a server working
+directory through Nova 14's registry schema.
 
 ### Expert troubleshooting (hard-won)
 

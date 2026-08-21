@@ -37,8 +37,6 @@
   target: (identifier) @_definition
   (arguments
     [(string (quoted_content) @name)
-     (string @name)
-     (charlist (quoted_content) @name)
-     (charlist @name)])
+     (charlist (quoted_content) @name)])
   (#match? @_definition "^(test|describe)$")
   (#set! role function-or-method)) @subtree
