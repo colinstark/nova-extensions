@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Keep fallback completions to stable language forms, BIFs, types, attributes,
+  macros, declaration scaffolds, and indexed local symbols; ELP owns module API
+  completion.
+
 ## 0.3.0
 
 - Warn once on activate when ELP cannot be found, and log where it resolved.

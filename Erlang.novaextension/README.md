@@ -1,6 +1,6 @@
 # Erlang for Nova
 
-Tree-sitter language support and rich offline completions for Erlang and OTP on
+Tree-sitter language support and focused fallback completions for Erlang and OTP on
 Nova 14 or newer.
 
 ## Included without a language server
@@ -8,7 +8,7 @@ Nova 14 or newer.
 - Complete Tree-sitter highlighting, folding, and document symbols
 - Comments, indentation, matching pairs, and workspace-indexed symbols
 - Erlang forms, attributes, predefined macros, built-in types, and BIFs
-- Contextual completions for core OTP modules including `ets` and `dets`
+- Stable BIF, type, attribute, macro, declaration, and local-symbol completions
 - Behaviour scaffolds for `gen_server`, `gen_statem`, `supervisor`, and
   `application`
 
