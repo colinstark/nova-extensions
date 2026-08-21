@@ -5,6 +5,8 @@ workspace_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 dist_path="$workspace_root/dist"
 
 "$workspace_root/scripts/validate.sh"
+"$workspace_root/scripts/test-parsers.sh"
+"$workspace_root/scripts/test-fixtures.sh"
 mkdir -p "$dist_path"
 
 for bundle_name in Elixir.novaextension Go.novaextension Erlang.novaextension; do

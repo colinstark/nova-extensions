@@ -932,6 +932,27 @@ assert_heex_folds() {
     echo "HEEx sigil, tag, component, and slot fold regressions passed."
 }
 
+assert_elixir_exunit_symbols() {
+    local output
+    local source_root
+    source_root="$(parser_source elixir)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" \
+            "$workspace_root/Elixir.novaextension/Queries/elixir/symbols.scm" \
+            "$workspace_root/fixtures/elixir/syntax/symbols.exs" 2>&1
+    )"
+
+    for symbol in formatting 'keeps the caret stable'; do
+        if [[ "$(grep -F ' - name' <<< "$output" | grep -Fc "text: \`$symbol\`")" -ne 1 ]]; then
+            echo "Elixir ExUnit symbol must be captured once: $symbol" >&2
+            return 1
+        fi
+    done
+
+    echo "Elixir ExUnit symbol regression passed."
+}
+
 for parser_name in elixir heex embedded-template go gomod gowork gosum erlang; do
     run_corpus "$parser_name"
 done
@@ -1034,6 +1055,7 @@ assert_elixir_semantic_boundaries_are_distinct
 assert_heex_injection_resets_sigil_style
 assert_heex_elixir_injection_boundaries
 assert_heex_folds
+assert_elixir_exunit_symbols
 assert_nova_supported_predicates
 assert_erlang_highlights
 assert_erlang_directive_highlights

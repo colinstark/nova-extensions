@@ -27,6 +27,8 @@ FORMAT_ON_SAVE_BUNDLES = {
             "commands.js",
         ),
         "formatter_command": "mix",
+        "readiness_script": "expert-check.js",
+        "required_toolchain": ("erl", "elixir", "mix"),
         "require_commands": True,
         "require_tasks_category": True,
         "required_commands": (
@@ -61,6 +63,8 @@ FORMAT_ON_SAVE_BUNDLES = {
             "commands.js",
         ),
         "formatter_command": "gofmt",
+        "readiness_script": "gopls-check.js",
+        "required_toolchain": ("go",),
         "require_commands": True,
         "require_tasks_category": True,
         "required_commands": (
@@ -91,11 +95,14 @@ READINESS_ONLY_BUNDLES = {
             "onWorkspaceContains:erlang.mk",
         },
         "required_scripts": ("main.js", "elp-check.js"),
+        "readiness_script": "elp-check.js",
+        "required_toolchain": ("rebar3",),
     },
 }
 
 # Any bundle allowed to have a Scripts directory at all.
 RUNTIME_BUNDLES = set(FORMAT_ON_SAVE_BUNDLES) | set(READINESS_ONLY_BUNDLES)
+MAX_FALLBACK_COMPLETIONS = 300
 
 
 def error(message: str) -> None:
@@ -106,6 +113,17 @@ def command(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         args, check=False, capture_output=True, text=True
     )
+
+
+def run_js_test(script_path: pathlib.Path, label: str) -> None:
+    try:
+        result = command("node", str(script_path))
+    except OSError as exc:
+        error(f"{label} could not run (is node installed?): {exc}")
+        return
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "failed").strip()
+        error(f"{label} failed: {detail}")
 
 
 # Nova reads a string severity literally; an integer names a capture group whose
@@ -232,7 +250,7 @@ def validate_readiness_runtime(
             f"{unexpected_activation}"
         )
 
-    # The check spawns `which` and stats candidate paths; nothing more.
+    # The check only probes executable paths and project toolchain readiness.
     entitlements = manifest.get("entitlements")
     if not isinstance(entitlements, dict):
         error(f"{manifest_path}: readiness check needs entitlements")
@@ -256,6 +274,32 @@ def validate_readiness_runtime(
     for present in sorted(scripts_dir.glob("*.js")):
         if present.name not in spec["required_scripts"]:
             error(f"{bundle}: unexpected Scripts/{present.name}")
+    validate_readiness_toolchain(bundle, spec)
+
+
+def strip_js_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def validate_readiness_toolchain(bundle: pathlib.Path, spec: dict) -> None:
+    script = bundle / "Scripts" / spec["readiness_script"]
+    if not script.exists():
+        return
+    # Match the tool name as an exact quoted token in code, not anywhere in
+    # the file: a comment mentioning "go" must not satisfy the probe
+    # requirement. The probes differ per script (find("go"), a required
+    # array of ["erl", "elixir", "mix"], runWhich("rebar3")), so only the
+    # quoted-token shape is common to all of them.
+    code = strip_js_comments(script.read_text())
+    for command_name in spec.get("required_toolchain", ()):
+        if not re.search(
+            r"[\"']" + re.escape(command_name) + r"[\"']", code
+        ):
+            error(
+                f"{script}: readiness must probe the {command_name} command, "
+                "not only the language-server binary"
+            )
 
 
 def validate_format_on_save_runtime(
@@ -428,6 +472,8 @@ def validate_format_on_save_runtime(
         elif path.suffix != ".js":
             error(f"{scripts_dir}: only .js files are allowed ({path.name})")
 
+    validate_readiness_toolchain(bundle, spec)
+
     core_path = scripts_dir / "core.js"
     if core_path.exists():
         core_text = core_path.read_text()
@@ -485,6 +531,11 @@ def validate_manifest(bundle: pathlib.Path) -> None:
         error(f"{manifest_path}: min_runtime must be 14")
     if manifest.get("organization") != "Stark":
         error(f"{manifest_path}: organization must be Stark")
+    if (bundle / "bin").exists():
+        error(
+            f"{bundle}: bin/ is forbidden; language servers and formatters "
+            "must not be wrapped, copied, or bundled"
+        )
 
     runtime_spec = FORMAT_ON_SAVE_BUNDLES.get(bundle.name)
     readiness_spec = READINESS_ONLY_BUNDLES.get(bundle.name)
@@ -500,6 +551,7 @@ def validate_xml(bundle: pathlib.Path) -> None:
     syntax_names: set[str] = set()
     completion_sets: set[str] = set()
     completion_references: list[tuple[pathlib.Path, str]] = []
+    completion_count = 0
     for syntax_path in sorted((bundle / "Syntaxes").glob("*.xml")):
         try:
             root = ET.parse(syntax_path).getroot()
@@ -543,6 +595,7 @@ def validate_xml(bundle: pathlib.Path) -> None:
                 completion_sets.add(name)
             completion_items: set[tuple[str, str | None]] = set()
             for completion in completion_set.findall("./completion"):
+                completion_count += 1
                 completion_name = completion.attrib.get("string")
                 if not completion_name:
                     error(
@@ -573,34 +626,11 @@ def validate_xml(bundle: pathlib.Path) -> None:
     for completion_path, set_name in completion_references:
         if "${" not in set_name and set_name not in completion_sets:
             error(f"{completion_path}: unknown completion set {set_name}")
-
-    if bundle.name == "Erlang.novaextension":
-        core_modules = {
-            "application", "binary", "calendar", "code", "dets",
-            "erlang", "ets", "file", "filename", "gb_sets",
-            "gen_server", "gen_statem", "io", "io_lib", "lists",
-            "logger", "maps", "proc_lib", "proplists", "rand",
-            "sets", "string", "supervisor", "sys", "timer", "unicode",
-        }
-        for module in sorted(core_modules):
-            name = f"erlang.otp.{module}"
-            if name not in completion_sets:
-                error(f"{bundle}: missing core OTP completion set {name}")
-
-    required_contextual_sets = {
-        "Elixir.novaextension": {
-            "elixir.module.Enum", "elixir.module.GenServer",
-            "elixir.module.Phoenix.Controller",
-            "elixir.module.Ecto.Changeset", "elixir.module.Plug.Conn",
-        },
-        "Go.novaextension": {
-            "go.package.fmt", "go.package.strings", "go.package.http",
-            "go.package.json", "go.package.time",
-        },
-    }
-    for name in sorted(required_contextual_sets.get(bundle.name, set())):
-        if name not in completion_sets:
-            error(f"{bundle}: missing contextual completion set {name}")
+    if completion_count > MAX_FALLBACK_COMPLETIONS:
+        error(
+            f"{bundle}: {completion_count} static completions exceeds the "
+            f"deliberately-small limit of {MAX_FALLBACK_COMPLETIONS}"
+        )
 
 
 def validate_binary(binary: pathlib.Path, language: str) -> None:
@@ -656,28 +686,18 @@ def validate_registry() -> None:
 def validate_clips(bundle: pathlib.Path) -> None:
     """Clips.json is optional, but a malformed one is silently ignored by Nova.
 
-    Nova's own validator does not inspect it, so a typo'd key costs the whole
-    clip set with no error anywhere. Check the shape here instead.
+    Nova's validator checks category/component consistency but not this JSON's
+    detailed shape, so a typo'd key can still cost the whole clip set. Check it
+    here instead.
     """
     clips_path = bundle / "Clips.json"
     if not clips_path.exists():
         return
 
-    # Nova decides whether to read Clips.json from the manifest's categories,
-    # not from the file's presence — Nova's own Clips extension template
-    # declares categories: ["clips"]. Ship the file without the category and
-    # the clips simply never load, with no error in the Extension Console and
-    # nothing wrong in the file itself.
-    manifest_path = bundle / "extension.json"
-    try:
-        categories = json.loads(manifest_path.read_text()).get("categories")
-    except (OSError, json.JSONDecodeError):
-        categories = None
-    if isinstance(categories, list) and "clips" not in categories:
-        error(
-            f"{manifest_path}: ships Clips.json but categories lack 'clips'; "
-            "Nova will not load the clips"
-        )
+    # Categories classify an extension in the Extension Library; Clips.json is
+    # the component itself. Nova 14.1's native validator rejects the `clips`
+    # category even for the Clips template bundled inside Nova.app, so mixed
+    # language bundles deliberately omit that category while keeping this file.
 
     try:
         data = json.loads(clips_path.read_text())
@@ -745,10 +765,11 @@ def main() -> int:
 
     format_test = ROOT / "scripts" / "test-format-on-save.js"
     if format_test.exists():
-        result = command("node", str(format_test))
-        if result.returncode != 0:
-            detail = (result.stderr or result.stdout or "failed").strip()
-            error(f"format-on-save tests failed: {detail}")
+        run_js_test(format_test, "format-on-save tests")
+
+    readiness_test = ROOT / "scripts" / "test-readiness.js"
+    if readiness_test.exists():
+        run_js_test(readiness_test, "readiness tests")
 
     if ERRORS:
         print("Validation failed:", file=sys.stderr)
