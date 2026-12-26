@@ -7,7 +7,7 @@ This monorepo contains Nova 14 language definitions for Elixir, Go, and Erlang:
 - `Erlang.novaextension`: Erlang source, headers, escripts, OTP terms, and
   runtime configuration.
 
-Both extensions use pinned Tree-sitter parsers. They provide highlighting,
+All three extensions use pinned Tree-sitter parsers. They provide highlighting,
 folding, symbols, indentation, comments, and a compact set of fallback
 completions without a language server. Nova 14 language-server registry drafts
 for Expert, gopls, and ELP live in `registry/`.
