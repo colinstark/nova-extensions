@@ -1,0 +1,89 @@
+/// Representative Blood syntax for the parser, query, and compiler checks.
+namespace demo
+
+pub const LIMIT: u64 = 100
+
+type Percent = u64 where self <= 100
+
+@derive(Copy, Eq, Show)
+pub struct Point { x: i64, y: i64 = 0 }
+
+@derive(Copy)
+pub enum Shape {
+    Circle { r: u64 }
+    Rect { w: u64, h: u64 }
+    Empty
+}
+
+@derive(Copy, Show)
+pub struct TooBig { n: u64 }
+
+pub trait Named {
+    fn label(x: Self) -> str
+}
+
+impl Named for Point {
+    fn label(x: Point) -> str { "point ${x.x}" }
+}
+
+pub service Greeter {
+    fn greet(name: str) -> str
+}
+
+pub layer Friendly: Greeter {
+    fn greet(name: str) -> str { "hello, $name" }
+}
+
+pub fn Point.moved(p: Point, dx: i64) -> Point { Point { x: p.x + dx, ..p } }
+
+// Type arguments must not look like comparison operators.
+pub fn biggest<T: Ord + Copy>(move a: T, move b: T) -> T {
+    match a.cmp(b) { .Less => b, _ => a }
+}
+
+pub fn area(s: Shape) -> u64 {
+    match s {
+        .Circle(r) => 3 * r * r
+        .Rect { w, h } => w * h
+        .Empty => 0
+    }
+}
+
+pub fn checked(n: u64) -> u64 fails { TooBig } {
+    if n > LIMIT { fail TooBig { n } }
+    n
+}
+
+pub fn sum_to(n: u64) -> u64 {
+    loop (i: u64 = 0, acc: u64 = 0) {
+        if i > n { break acc }
+        continue(i + 1, acc + i)
+    }
+}
+
+pub fn first(xs: Vec<u64>) -> Option<u64> {
+    for x in xs { if x > 0 { return .Some(x) } }
+    .None
+}
+
+pub fn welcome(name: str) -> str needs { Greeter } {
+    Greeter.greet(name)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("costs $$5\n")?
+}
+
+test "values and methods" {
+    let p = Point { x: 1 }
+    assert p.moved(2).x == 3
+    assert Point.label(p) == "point 1"
+    assert biggest<u64>(3, 9) == 9 && sum_to(4) == 10
+    assert area(Shape.Rect { w: 2, h: 3 }) == 6
+    assert first([0, 7]) == .Some(7)
+    assert (checked(500) catch { TooBig { n } => n }) == 500
+}
+
+test "services" {
+    provide { Friendly } { assert welcome("ana") == "hello, ana" }
+}

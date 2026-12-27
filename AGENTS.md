@@ -1,7 +1,7 @@
 # Nova extension workspace
 
 This monorepo builds independently publishable Nova 14 language extensions for
-Elixir, Go, and Erlang. Use the `nova-extension-development` skill in
+Elixir, Go, Erlang, and Blood. Use the `nova-extension-development` skill in
 `.agents/skills/nova-extension-development/` for any work involving manifests,
 syntax XML, Tree-sitter parsers or queries, completions, Nova 14 tool registries,
 testing, packaging, or releases.
@@ -9,15 +9,16 @@ testing, packaging, or releases.
 ## Non-negotiable project rules
 
 - Target Nova 14 or newer. Do not add legacy `LanguageClient` JavaScript.
-- Keep `Elixir.novaextension`, `Go.novaextension`, and
-  `Erlang.novaextension` independently versioned and publishable.
+- Keep `Elixir.novaextension`, `Go.novaextension`, `Erlang.novaextension`, and
+  `Blood.novaextension` independently versioned and publishable.
 - Treat `config/parsers.json` as the source of truth for parser versions, archive URLs, checksums, exported language names, and destinations.
 - Build parsers with `scripts/build-parsers.sh`; do not commit downloaded source trees.
 - Preserve upstream license notices in `THIRD_PARTY_NOTICES.md`.
 - Keep fallback completions deliberately small: stable keywords, predeclared values/functions, common declaration forms, and indexed local symbols.
 - Format on save is optional and on by default. Elixir uses `mix format` on
   stdin; Go uses toolchain `gofmt` on stdin. Do not bundle formatters or open a
-  shell with interpolated paths. Erlang stays runtime-free.
+  shell with interpolated paths. Erlang stays runtime-free. Blood has no
+  formatter.
 - Language servers are **not** embedded in the extensions, and users must not
   have to run a script to make one work. Nova launches language servers with a
   login-shell PATH plus its own `Tools/bin`, even though Nova itself runs with
@@ -33,12 +34,19 @@ testing, packaging, or releases.
   with `This version does not support the package type "golang"`. Keep manual
   Homebrew, mise, and `go install` instructions as the supported fallback; a
   manually installed gopls resolves from Nova's login-shell PATH.
+- Blood's server is the compiler itself (`blood lsp`), so its registry entry
+  deliberately has no package: a Nova-managed copy could differ from the
+  compiler a project builds with.
+- Blood is pre-alpha and `anomalyco/tree-sitter-blood` lags the grammar in
+  `anomalyco/blood`. After upgrading Blood and before moving the pin, run
+  `scripts/check-blood-grammar.sh [TAG]` and compare the failures. Blood 0.0.23
+  has two known ones, both in `std` test files.
 - Do not reintroduce an install script for any server. Both were deleted after
   they were shown to shadow the managed install rather than help it. User-
   facing warnings must point at Nova's Tools UI (Expert, ELP) or at a normal
   package-manager install (gopls) — never at a repo script.
 - Expert hover/cross-file completion need `Engine initialized` in
-  `.expert/expert.log`. All three extensions warn once on activation when their
+  `.expert/expert.log`. All four extensions warn once on activation when their
   server is missing; keep that warning working, because the degradation is
   otherwise silent.
 - A present binary is the weak half of readiness and must never be reported as
@@ -46,7 +54,8 @@ testing, packaging, or releases.
   outage, and ELP was present while failing on every project because `rebar3`
   was missing. Readiness checks must also probe what the server shells out to:
   `rebar3` for ELP on a rebar3 project, `go` for gopls, `erl`/`elixir`/`mix`
-  for Expert.
+  for Expert. Blood needs nothing else, but the check must run
+  `blood --version` rather than only find the file.
 - Bundles fall into three classes, enforced by `scripts/validate.py`:
   format-on-save bundles (`FORMAT_ON_SAVE_BUNDLES`), readiness-only bundles
   (`READINESS_ONLY_BUNDLES` — runtime code, but no formatter, commands, or
@@ -59,7 +68,7 @@ testing, packaging, or releases.
   an extension-launched `LanguageClient` gets `/` as well (both verified). A
   server that writes relative to cwd dies at startup with no log and no
   process, which is indistinguishable from never having been launched. Expert
-  is affected (`{badmatch,{error,erofs}}`); ELP is not.
+  is affected (`{badmatch,{error,erofs}}`); ELP and Blood are not.
 - Nova reports the binary it resolved under Settings → Languages → *(language)*
   → *(server)* as `Location`. Read it before theorising: `not found` there
   means the command is unresolvable on Nova's PATH regardless of what the Tools
@@ -83,6 +92,7 @@ scripts/test-parsers.sh
 scripts/test-fixtures.sh
 scripts/build-registry.sh
 scripts/check-versions.sh
+scripts/check-blood-grammar.sh
 scripts/validate.sh
 scripts/package.sh
 ```

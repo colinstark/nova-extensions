@@ -23,4 +23,11 @@ erlc -Werror \
     -o "$erlang_output" \
     "$workspace_root"/fixtures/erlang/src/*.erl
 
+echo "Fixture: Blood"
+(
+    cd "$workspace_root/fixtures/blood"
+    blood check
+    blood test
+)
+
 echo "Language fixture tests passed."

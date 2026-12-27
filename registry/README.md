@@ -106,6 +106,18 @@ When a server starts and then vanishes, read the Extension Console before
 changing any setting. It is the only place the exit reason appears, and it is
 what turned this from a week of guessing into one line.
 
+## Blood: no package, uses the installed compiler
+
+`blood lsp` is part of the compiler binary, so `Definitions/LanguageServers/
+blood.toml` names no package and Nova resolves `blood` from its login-shell PATH.
+Users install Blood in any normal way (for example `mise use -g blood`), fully
+quit and reopen Nova, and enable it under Settings → Languages → Blood.
+
+Checked with Blood 0.0.23 by speaking LSP to the binary from `/`: it starts, so
+the empty-workdir trap does not apply, and it answers hover, document symbols,
+folding, and diagnostics. It also advertises definition and workspace symbols.
+Completion and formatting return `method not found`.
+
 ## gopls: pkg:golang capability probe with manual fallback
 
 The registry deliberately exposes gopls as a `pkg:golang` package so the Tools

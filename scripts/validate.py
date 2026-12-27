@@ -98,6 +98,16 @@ READINESS_ONLY_BUNDLES = {
         "readiness_script": "elp-check.js",
         "required_toolchain": ("rebar3",),
     },
+    "Blood.novaextension": {
+        "activation_languages": {"blood"},
+        "optional_activation": {
+            "onWorkspaceContains:package.blood",
+            "onWorkspaceContains:workspace.blood",
+        },
+        "required_scripts": ("main.js", "blood-check.js"),
+        "readiness_script": "blood-check.js",
+        "required_toolchain": ("blood",),
+    },
 }
 
 # Any bundle allowed to have a Scripts directory at all.
@@ -758,6 +768,7 @@ def main() -> int:
         "Elixir.novaextension",
         "Go.novaextension",
         "Erlang.novaextension",
+        "Blood.novaextension",
     ):
         validate_bundle(ROOT / bundle_name)
     validate_parsers()

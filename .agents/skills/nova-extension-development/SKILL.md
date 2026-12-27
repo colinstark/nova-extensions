@@ -30,7 +30,7 @@ documentation so routine work does not require browsing.
 1. Keep syntax names lowercase and preserve LSP-compatible names where interoperability requires it.
 2. Update the syntax XML, then its queries and fixtures together.
 3. Use Nova capture names rather than copying captures from another editor.
-4. Keep completion sets namespaced (`elixir.*`, `go.*`, or `erlang.*`) and exclude strings and comments from general providers.
+4. Keep completion sets namespaced (`elixir.*`, `go.*`, `erlang.*`, or `blood.*`) and exclude strings and comments from general providers.
 5. Run `scripts/validate.sh`.
 6. Complete the relevant manual cases in `docs/LOCAL_ACCEPTANCE.md`.
 

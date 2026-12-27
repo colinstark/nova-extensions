@@ -6,7 +6,7 @@ Record the Nova version and test date:
 - Date:
 - Tester:
 
-Disable other Elixir, Go, and Erlang extensions before starting. Run:
+Disable other Elixir, Go, Erlang, and Blood extensions before starting. Run:
 
 ```sh
 scripts/build-parsers.sh
@@ -120,6 +120,19 @@ scripts/validate.sh
 - [ ] Behaviour scaffolds insert valid callback skeletons.
 - [ ] Stopping ELP does not remove syntax highlighting or fallback completions.
 
+## Blood extension
+
+- [ ] `.blood` files, including `package.blood`, select Blood syntax.
+- [ ] `fixtures/blood/main.blood` highlights correctly, including code inside
+  `${…}`, attributes, enum variants, and type arguments.
+- [ ] The Symbols sidebar lists each declaration once, `fn Point.moved` appears
+  as `moved`, and the namespace appears as `demo` without its keyword.
+- [ ] Functions, types, `match`, and multi-line literals fold correctly.
+- [ ] Comment toggling, indentation, and automatic pairs behave correctly.
+- [ ] With the Blood server disabled, keywords, types, declarations, and local
+  symbols complete.
+- [ ] With `blood` unavailable, the extension warns once per workspace.
+
 ## Local registry and LSP
 
 - [ ] `registry.json` imports from a local file.
@@ -166,6 +179,10 @@ scripts/validate.sh
   shell transcripts, so it never parses, and it sits outside the app's source
   dirs. Its diagnostics are all genuine, and each one repeats the same
   16-entry `relatedInformation` list — upstream ELP behaviour.
+- [ ] Blood appears for Blood with no package to install, and **Location** shows
+  the installed `blood` with no PATH setup.
+- [ ] Blood provides hover, diagnostics, and definition in `fixtures/blood`, and
+  can be disabled, re-enabled, and restarted.
 - [ ] With networking unavailable, already installed tools still start.
 
 ## Packaged bundles

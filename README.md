@@ -1,16 +1,18 @@
 # Stark Nova language extensions
 
-This monorepo contains Nova 14 language definitions for Elixir, Go, and Erlang:
+This monorepo contains Nova 14 language definitions for Elixir, Go, Erlang, and
+Blood:
 
 - `Elixir.novaextension`: Elixir, HEEx, and EEx.
 - `Go.novaextension`: Go, `go.mod`, `go.work`, and `go.sum`.
 - `Erlang.novaextension`: Erlang source, headers, escripts, OTP terms, and
   runtime configuration.
+- `Blood.novaextension`: Blood source and package manifests.
 
-All three extensions use pinned Tree-sitter parsers. They provide highlighting,
+All four extensions use pinned Tree-sitter parsers. They provide highlighting,
 folding, symbols, indentation, comments, and a compact set of fallback
 completions without a language server. Nova 14 language-server registry drafts
-for Expert, gopls, and ELP live in `registry/`.
+for Expert, gopls, ELP, and Blood live in `registry/`.
 
 Read `AGENTS.md` before changing the repository. Build and validate locally:
 

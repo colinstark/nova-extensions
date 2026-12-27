@@ -602,7 +602,8 @@ assert_nova_supported_predicates() {
         grep -R -n -E '#(any-of|not-any-of|has-parent)\\?' \
             "$workspace_root/Elixir.novaextension/Queries" \
             "$workspace_root/Go.novaextension/Queries" \
-            "$workspace_root/Erlang.novaextension/Queries" || true
+            "$workspace_root/Erlang.novaextension/Queries" \
+            "$workspace_root/Blood.novaextension/Queries" || true
     )"
 
     if [[ -n "$unsupported" ]]; then
@@ -953,7 +954,7 @@ assert_elixir_exunit_symbols() {
     echo "Elixir ExUnit symbol regression passed."
 }
 
-for parser_name in elixir heex embedded-template go gomod gowork gosum erlang; do
+for parser_name in elixir heex embedded-template go gomod gowork gosum erlang blood; do
     run_corpus "$parser_name"
 done
 
@@ -969,6 +970,8 @@ run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/src/demo_
 run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/rebar.config
 run_queries erlang Erlang.novaextension/Queries/erlang fixtures/erlang/bin/demo.escript
 run_queries erlang Erlang.novaextension/Queries/erlang-vm-args fixtures/erlang/vm.args
+run_queries blood Blood.novaextension/Queries/blood fixtures/blood/main.blood
+run_queries blood Blood.novaextension/Queries/blood fixtures/blood/package.blood
 
 assert_go_symbols_are_unique() {
     local output
@@ -1041,6 +1044,58 @@ assert_go_builtins_are_distinct() {
     echo "Go builtin-versus-call highlighting regression passed."
 }
 
+assert_blood_queries() {
+    local capture_and_text
+    local fixture="$workspace_root/fixtures/blood/main.blood"
+    local output
+    local queries="$workspace_root/Blood.novaextension/Queries/blood"
+    local source_root
+    local symbol
+    source_root="$(parser_source blood)"
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" "$queries/highlights.scm" "$fixture" 2>&1
+    )"
+
+    for capture_and_text in \
+        'identifier.function.declare|moved' \
+        'identifier.type.declare|Point' \
+        'identifier.type|TooBig' \
+        'identifier.method|write_out' \
+        'identifier.constant|LIMIT' \
+        'identifier.variable|$name' \
+        'string.escape|$$' \
+        'value.null|None'; do
+        if ! grep -F " - ${capture_and_text%%|*}," <<< "$output" |
+            grep -Fq "text: \`${capture_and_text#*|}\`"; then
+            echo "Missing Blood capture: $capture_and_text" >&2
+            return 1
+        fi
+    done
+
+    # `biggest<T: …>` and `biggest<u64>(…)`: brackets, not comparisons.
+    if grep -F ' - operator,' <<< "$output" | grep -Fq 'text: `<`'; then
+        echo "Blood type-argument brackets must not be styled as operators." >&2
+        return 1
+    fi
+
+    # Dotted names (`fn Point.moved`) must be listed once, by their last part.
+    output="$(
+        cd "$source_root"
+        "$cli" query --config-path "$config" "$queries/symbols.scm" "$fixture" 2>&1
+    )"
+    for symbol in 'namespace demo' LIMIT Percent Point Shape Greeter Friendly \
+        moved biggest '"services"'; do
+        if [[ "$(grep -F ' - name,' <<< "$output" | grep -Fc "text: \`$symbol\`")" -ne 1 ]]; then
+            echo "Blood symbol must be captured once: $symbol" >&2
+            return 1
+        fi
+    done
+
+    echo "Blood highlighting and symbol regressions passed."
+}
+
+assert_blood_queries
 assert_heex_sigil_is_not_a_string
 assert_heex_expression_boundaries
 assert_elixir_module_attribute_color

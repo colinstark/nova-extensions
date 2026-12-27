@@ -11,6 +11,9 @@ const expert = require(
 const gopls = require(
   path.join(root, "Go.novaextension/Scripts/gopls-check.js")
 );
+const blood = require(
+  path.join(root, "Blood.novaextension/Scripts/blood-check.js")
+);
 
 async function main() {
   const available = new Set(["erl", "mix"]);
@@ -34,6 +37,23 @@ async function main() {
   );
   assert.strictEqual(await gopls.checkGoToolchain(async () => null), false);
   console.log("ok - gopls readiness requires go");
+
+  for (const [status, expected, warnings] of [
+    [0, "ready", []],
+    [127, "missing", ["missing"]],
+    [1, "broken", ["broken"]],
+  ]) {
+    const warned = [];
+    assert.strictEqual(
+      await blood.checkBloodReadiness(
+        async () => ({ status, output: "blood" }),
+        async (key) => warned.push(key)
+      ),
+      expected
+    );
+    assert.deepStrictEqual(warned, warnings);
+  }
+  console.log("ok - Blood readiness requires a blood that runs");
 }
 
 main().catch((error) => {

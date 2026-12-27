@@ -10,6 +10,9 @@ the ignored `registry/registry.json` for local testing.
 Language-server definitions specify an ID, visible name, syntax names, optional
 package, command array, and root markers. Syntax names must match the extension.
 
+Blood's server is its compiler (`blood lsp`), so its definition has no package
+and uses the `blood` on Nova's login-shell PATH.
+
 Expert and ELP have official macOS release assets. ELP publishes separate
 archives by architecture and build-time OTP version. gopls does not attach
 binaries to its GitHub releases. The current local gopls definition is

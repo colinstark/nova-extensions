@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<syntax name="blood">
+    <meta>
+        <name>Blood</name>
+        <type>compiled</type>
+        <preferred-file-extension>blood</preferred-file-extension>
+    </meta>
+    <detectors><extension>blood</extension></detectors>
+    <indentation>
+        <increase><expression>(\{[^}&quot;']*$)|(\[[^\]&quot;']*$)|(\([^)&quot;']*$)</expression></increase>
+        <decrease><expression>^\s*[\}\]\)]</expression></decrease>
+    </indentation>
+    <comments><single><expression>//</expression></single></comments>
+    <autoclosing-pairs>
+        <pair open="{" close="}" />
+        <pair open="[" close="]" />
+        <pair open="(" close=")" />
+        <pair open="&quot;" close="&quot;" notIn="string,comment" />
+    </autoclosing-pairs>
+    <injection><expression>^(blood|Blood)$</expression></injection>
+    <tree-sitter language="blood">
+        <highlights path="blood/highlights.scm" />
+        <folds path="blood/folds.scm" />
+        <symbols path="blood/symbols.scm" />
+    </tree-sitter>
+</syntax>

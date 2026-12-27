@@ -72,6 +72,15 @@
       "sha256": "a328d3c1499ef21d94430b180988824cb229b59f61db53155fe9695f9cb3ffe2",
       "language": "erlang",
       "destinations": ["Erlang.novaextension/Syntaxes"]
+    },
+    {
+      "name": "blood",
+      "version": "53868306130cb4039580b2d12bf9d57684f93ab8",
+      "source": "https://github.com/anomalyco/tree-sitter-blood",
+      "archive": "https://codeload.github.com/anomalyco/tree-sitter-blood/tar.gz/53868306130cb4039580b2d12bf9d57684f93ab8",
+      "sha256": "6b87f10fb14913ffa7ce0edc35b77444bf665a8f2635b11a9b4f91e182f51faa",
+      "language": "blood",
+      "destinations": ["Blood.novaextension/Syntaxes"]
     }
   ]
 }

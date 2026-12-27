@@ -1,0 +1,7 @@
+# No package: the server is the compiler binary, so it should be the one the
+# user's projects build with. Nova resolves it from its login-shell PATH.
+id = "blood"
+name = "Blood"
+languages = ["blood"]
+command = ["blood", "lsp"]
+root_markers = ["workspace.blood", "package.blood", ".git"]
