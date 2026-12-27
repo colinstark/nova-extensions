@@ -12,14 +12,16 @@ during acceptance testing.
 
 ## Status
 
-Checked against upstream on 2026-08-09.
+Checked against upstream on 2026-12-27.
 
-- Expert **v0.1.8** (2026-07-27) uses official `darwin_arm64` and `darwin_amd64`
+- Expert **v0.2.7** (2026-12-24) uses official `darwin_arm64` and `darwin_amd64`
   release assets from **`expert-lsp/expert`** (not the old `elixir-lang/expert`
   path). This is the current latest; `nightly` exists but is a pre-release.
-- ELP **2026-08-07** uses official Apple Silicon and Intel macOS archives built
+  It still dies when started from `/`; from a writable directory it starts and
+  answers hover in `fixtures/elixir`.
+- ELP **2026-12-14** uses official Apple Silicon and Intel macOS archives built
   against **OTP 27.3** — deliberately the *lowest* OTP build in the release, not
-  the newest. Upstream ships otp-27.3, otp-28.5, and otp-29 builds of each
+  the newest. Upstream ships otp-27.3, otp-28.5, and otp-29.1 builds of each
   architecture, and the `otp-XX` tag is a floor rather than an exact match: the
   binary is self-contained Rust (`otool -L` shows only CoreFoundation,
   CoreServices, libiconv, libSystem — nothing from Erlang), and the OTP coupling
@@ -27,16 +29,16 @@ Checked against upstream on 2026-08-09.
   not older ones. Pinning 27.3 therefore covers OTP 27, 28, and 29 with one
   asset per architecture. Verified before pinning: both archives contain a
   single `elp` at their root, the binary reports
-  `elp 1.1.0+build-2026-08-07`, and all three builds run identically under an
-  OTP 29 runtime — each reports `L1262 variable 'Unbound' is unbound` on a
+  `elp 1.1.0+build-2026-12-14`, and the 27.3 build runs under an OTP 29
+  runtime — it reports `L1262 variable 'Unbound' is unbound` on a
   deliberately broken module, which is an `erl_lint` code and so proves the
   beam-based service actually started rather than failing silently.
   **OTP 26 is out of scope**: the 2026-08-07 release dropped the otp-26.2 asset
   that 2026-06-10 carried, so serving OTP 26 would mean pinning a stale ELP.
   The backward-failure direction (27.3 build on an OTP 26 runtime) is inferred
   from the BEAM version rule, not measured — only OTP 29 is installed here.
-- gopls **v0.23.0** (2026-07-09) is listed as an experimental `pkg:golang`
-  capability probe. Every gopls release from v0.17.1 through v0.23.0 attaches
+- gopls **v0.25.0** (2026-12-11) is listed as an experimental `pkg:golang`
+  capability probe. Every gopls release from v0.17.1 through v0.25.0 attaches
   zero binary assets (checked via the releases API), and Nova 14.1 rejects
   `pkg:golang`, so manual installation remains required on that Nova version.
   See the gopls section below.
@@ -124,7 +126,7 @@ The registry deliberately exposes gopls as a `pkg:golang` package so the Tools
 UI models the managed-install flow we want and can probe future Nova support.
 Nova 14.1 cannot complete that install for two independent reasons:
 
-- The `golang/tools` releases from `gopls/v0.20.0` through `gopls/v0.23.0`
+- The `golang/tools` releases from `gopls/v0.20.0` through `gopls/v0.25.0`
   attach **zero assets** (checked via the GitHub releases API), so there is no
   binary for `pkg:github` or `pkg:generic` to fetch.
 - Nova 14.1 refuses the source type that would build it: installing a

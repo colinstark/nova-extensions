@@ -6,7 +6,7 @@ licenses = ["Apache-2.0"]
 categories = ["LSP"]
 
 [source]
-id = "pkg:github/WhatsApp/erlang-language-platform@2026-08-07"
+id = "pkg:github/WhatsApp/erlang-language-platform@2026-12-14"
 
 [[source.asset]]
 target = "darwin_arm64"

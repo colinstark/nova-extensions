@@ -9,7 +9,7 @@ licenses = ["BSD-3-Clause"]
 categories = ["LSP"]
 
 [source]
-id = "pkg:golang/golang.org/x/tools/gopls@v0.23.0"
+id = "pkg:golang/golang.org/x/tools/gopls@v0.25.0"
 
 [bin]
 gopls = "golang:gopls"
