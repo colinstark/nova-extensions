@@ -64,12 +64,14 @@ testing, packaging, or releases.
   `entitlements`, and no `Scripts/`. Adding runtime code to a syntax bundle
   means registering it in one of the first two, not loosening the check.
 - Nova launches every language server with `workdir: ""`, so the process
-  inherits Nova's own cwd — `/`, which is read-only on macOS. This is not
-  configurable: there is no working-directory key in the registry schema, and
+  inherits Nova's own cwd — `/`, which is read-only on macOS. There is no
+  setting for this: there is no working-directory key in the registry schema, and
   an extension-launched `LanguageClient` gets `/` as well (both verified). A
   server that writes relative to cwd dies at startup with no log and no
   process, which is indistinguishable from never having been launched. Expert
-  is affected (`{badmatch,{error,erofs}}`); ELP and Blood are not.
+  is affected (`{badmatch,{error,erofs}}`); ELP and Blood are not. Its registry
+  `command` therefore changes directory through `/bin/sh -c`. Do not replace
+  that with a wrapper on PATH, and drop it once Expert is fixed upstream.
 - Nova reports the binary it resolved under Settings → Languages → *(language)*
   → *(server)* as `Location`. Read it before theorising: `not found` there
   means the command is unresolvable on Nova's PATH regardless of what the Tools

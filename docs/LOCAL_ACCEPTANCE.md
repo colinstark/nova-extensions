@@ -144,6 +144,8 @@ scripts/validate.sh
   `Tools/packages/expert/` and `Tools/packages/expert/nova-receipt.json`
   exists. A regular file at `Tools/bin/expert` means a stray copy is shadowing
   the managed install.
+- [ ] With no `expert` outside `Tools/bin`, Expert starts with no `erofs` error in
+  the Extension Console. Record what **Location** shows for it.
 - [ ] Expert starts when opening a Mix project; log reaches
   `Engine initialized for project …` (not stuck on `before engine … Ignoring`).
 - [ ] Expert provides **project-wide** completion (symbols from other files),
@@ -181,8 +183,8 @@ scripts/validate.sh
   16-entry `relatedInformation` list — upstream ELP behaviour.
 - [ ] Blood appears for Blood with no package to install, and **Location** shows
   the installed `blood` with no PATH setup.
-- [ ] Blood provides hover, diagnostics, and definition in `fixtures/blood`, and
-  can be disabled, re-enabled, and restarted.
+- [ ] With `fixtures/blood` open as its own project, Blood provides hover,
+  diagnostics, and definition, and can be disabled, re-enabled, and restarted.
 - [ ] With networking unavailable, already installed tools still start.
 
 ## Packaged bundles

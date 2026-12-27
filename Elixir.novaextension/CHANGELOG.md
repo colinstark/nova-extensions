@@ -16,8 +16,9 @@
   login-shell PATH plus its own `Tools/bin`, so Expert reaches `erl`, `elixir`,
   and `mix` unaided.
 - Remove the Expert launcher workaround. A copied wrapper in `~/.local/bin`
-  shadows Nova's managed install and defeats Tools upgrades; cwd failures must
-  be diagnosed in the Extension Console and fixed upstream.
+  shadows Nova's managed install and defeats Tools upgrades. This project's
+  registry entry starts Expert from the temp folder instead, because Expert
+  crashes in the read-only `/` that Nova starts servers in.
 - Stop the activation warning and the format-on-save failure notice telling
   users to run that script. They now point at Nova's Tools UI and at installing
   Elixir normally.

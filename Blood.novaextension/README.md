@@ -32,6 +32,9 @@ extension warns once if `blood` is missing or `blood --version` fails.
 
 ## Known limits
 
+- Open the folder that contains `package.blood` or `workspace.blood` as the Nova
+  project. If it is in a subfolder of the open project, `blood lsp` runs but
+  gives no hover, navigation, or diagnostics.
 - Blood is pre-alpha and its syntax still changes. This extension pins one
   version of the official grammar, so newer syntax may highlight incorrectly
   until the pin is updated.

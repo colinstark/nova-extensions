@@ -17,8 +17,8 @@ Checked against upstream on 2026-12-27.
 - Expert **v0.2.7** (2026-12-24) uses official `darwin_arm64` and `darwin_amd64`
   release assets from **`expert-lsp/expert`** (not the old `elixir-lang/expert`
   path). This is the current latest; `nightly` exists but is a pre-release.
-  It still dies when started from `/`; from a writable directory it starts and
-  answers hover in `fixtures/elixir`.
+  It still dies when started from `/`, as does the 2026-12-27 nightly, so the
+  definition starts it from the temp folder; see "The empty-workdir trap".
 - ELP **2026-12-14** uses official Apple Silicon and Intel macOS archives built
   against **OTP 27.3** — deliberately the *lowest* OTP build in the release, not
   the newest. Upstream ships otp-27.3, otp-28.5, and otp-29.1 builds of each
@@ -100,9 +100,23 @@ This is **not** uniform across servers. Verified by running each from `/`:
 
 The language-server schema has no working-directory key. The full set Nova's
 own registry uses is `id`, `name`, `languages`, `package`, `command`,
-`root_markers`, `extensions_replaceable` — so there is no declarative fix, and
-an affected server must be started from a writable directory by whatever
-invokes it.
+`root_markers`, `extensions_replaceable`. An affected server has to change
+directory in its `command` instead, as Expert's definition does:
+
+```toml
+command = ["/bin/sh", "-c", 'cd "${TMPDIR:-/tmp}" && exec expert --stdio']
+```
+
+Confirmed in Nova 14.1 with the managed Expert 0.2.7 and no other `expert` on
+PATH: it runs from the temp folder, reaches `Engine initialized`, and hover
+works. `Location` may show `/bin/sh` rather than Expert, in which case a missing
+Expert shows up only in the Extension Console. Expert's startup log goes to
+`$TMPDIR/.expert/expert.log`.
+
+Nova can keep an older `command` in its own settings, and that wins over the
+registry. If the Extension Console still shows `binary: "expert"`, the saved
+command is the reason. Go back to
+`["expert", "--stdio"]` once Expert survives a read-only working directory.
 
 When a server starts and then vanishes, read the Extension Console before
 changing any setting. It is the only place the exit reason appears, and it is
@@ -114,6 +128,11 @@ what turned this from a week of guessing into one line.
 blood.toml` names no package and Nova resolves `blood` from its login-shell PATH.
 Users install Blood in any normal way (for example `mise use -g blood`), fully
 quit and reopen Nova, and enable it under Settings → Languages → Blood.
+
+The server looks for `package.blood` or `workspace.blood` only in the project
+root it is given. In Nova that is the open project, so open the Blood package
+itself (for example `fixtures/blood`, not this repository). Otherwise the server
+runs but answers nothing and logs `manifest missing: package.blood`.
 
 Checked with Blood 0.0.23 by speaking LSP to the binary from `/`: it starts, so
 the empty-workdir trap does not apply, and it answers hover, document symbols,

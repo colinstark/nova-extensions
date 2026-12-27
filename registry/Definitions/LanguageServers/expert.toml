@@ -1,6 +1,8 @@
+# Nova starts servers in `/`, where Expert crashes because it cannot create its
+# `.expert` log folder. Start it from the temp folder until upstream handles that.
 id = "expert"
 name = "Expert"
 languages = ["elixir", "heex", "eex"]
 package = "expert"
-command = ["expert", "--stdio"]
+command = ["/bin/sh", "-c", 'cd "${TMPDIR:-/tmp}" && exec expert --stdio']
 root_markers = ["mix.exs", ".git"]

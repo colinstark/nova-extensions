@@ -166,7 +166,7 @@ Kernel pid terminated (application_controller)
   {badmatch,{error,erofs}}  lib/expert/application.ex:91
 ```
 
-`erofs` is errno for read-only file system. This is not configurable away: the
+`erofs` is errno for read-only file system. Nova has no setting for this: the
 registry schema has no working-directory key — it is only `id`, `name`,
 `languages`, `package`, `command`, `root_markers`, and `extensions_replaceable`
 — and an extension-launched `LanguageClient` receives `/` as well, which was
@@ -175,10 +175,12 @@ because it never writes there, so do not carry this workaround over to it.
 
 Do not copy or wrap the managed binary in a directory on PATH. Nova searches
 the login-shell PATH before `Tools/bin`, so a wrapper silently shadows the
-managed installation and prevents Tools upgrades from taking effect. If the
-console shows this `erofs` failure, keep the managed installation intact and
-track the upstream Expert fix; the extension cannot configure a server working
-directory through Nova 14's registry schema.
+managed installation and prevents Tools upgrades from taking effect. The Expert
+entry in this project's registry starts it from the temp folder instead. If the
+console still shows this `erofs` failure, Expert is being launched some other
+way; use that registry entry, or give a Custom Language Server the command
+`/bin/sh` with the arguments `-c` and
+`cd "${TMPDIR:-/tmp}" && exec expert --stdio`.
 
 ### Expert troubleshooting (hard-won)
 
@@ -189,7 +191,7 @@ directory through Nova 14's registry schema.
 | Expert works, then breaks after an upgrade | A copy of `expert` earlier on `PATH` than `Tools/bin` | `command -v expert`. Anything outside `Tools/bin` wins over the managed install and pins you to that old binary; delete it |
 | Watching `project/.expert/expert.log` stays old | Expert may log under the workspace cwd (e.g. monorepo parent) | Also check `~/Developer/nova/.expert/expert.log` if that is where Nova’s process cwd is |
 | Engine never builds; log shows `Build script exited with status: 126` | An `erl` earlier on `PATH` is a wrapper pinned to a version-manager path that no longer exists | `command -v erl` then read the file. A wrapper hardcoding `ROOTDIR=.../erlang/<version>` breaks the moment that version is upgraded away; delete it so the version manager's own `erl` resolves |
-| Console shows `workdir: ""` then `{badmatch,{error,erofs}}` | Nova starts servers with cwd `/`, which is read-only | Expert must be launched from a writable directory — see "Expert needs a writable working directory" above |
+| Console shows `workdir: ""` then `{badmatch,{error,erofs}}` | Nova starts servers with cwd `/`, which is read-only | Use this project's registry entry for Expert — see "Expert and Nova's working directory" above |
 | Settings → Languages shows `Location: not found`, package installed | Command not resolvable on Nova's PATH, often a **dangling** symlink shadowing it | `ls -l` every hit for the name across `~/.local/bin`, `/opt/homebrew/bin`, and mise/asdf shims. `command -v` hides broken links by reporting "not found" |
 
 Confirm Expert is alive:
