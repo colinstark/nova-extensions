@@ -4,6 +4,7 @@ set -euo pipefail
 workspace_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 lock_file="$workspace_root/config/parsers.json"
 build_root="$workspace_root/.build/parsers"
+tree_sitter_cli="$workspace_root/.build/tools/node_modules/.bin/tree-sitter"
 nova_app_path="${NOVA_APP_PATH:-/Applications/Nova.app}"
 syntaxkit_path="$nova_app_path/Contents/Frameworks"
 
@@ -21,7 +22,7 @@ fi
 
 mkdir -p "$build_root"
 
-while IFS=$'\t' read -r parser_name parser_version archive_url expected_sha language_name destinations; do
+while IFS=$'\t' read -r parser_name parser_version archive_url expected_sha language_name destinations grammar_path; do
     parser_build="$build_root/$parser_name"
     archive_file="$parser_build/source.tar.gz"
     source_parent="$parser_build/source"
@@ -43,12 +44,29 @@ while IFS=$'\t' read -r parser_name parser_version archive_url expected_sha lang
     fi
 
     if [[ ! -d "$source_parent" ]]; then
-        mkdir -p "$source_parent"
-        tar -xzf "$archive_file" -C "$source_parent"
+        if [[ -n "$grammar_path" ]]; then
+            # The grammar is a folder in a larger repository. Extract only that
+            # folder, laid out like a standalone grammar repository.
+            grammar_root="$source_parent/tree-sitter-$parser_name"
+            slashes="${grammar_path//[^\/]/}"
+            mkdir -p "$grammar_root"
+            tar -xzf "$archive_file" -C "$grammar_root" \
+                --strip-components "$((${#slashes} + 2))" "*/$grammar_path/*"
+        else
+            mkdir -p "$source_parent"
+            tar -xzf "$archive_file" -C "$source_parent"
+        fi
     fi
 
     source_root="$(find "$source_parent" -mindepth 1 -maxdepth 1 -type d -print -quit)"
     parser_source="$source_root/src/parser.c"
+    if [[ -n "$grammar_path" && ! -f "$parser_source" ]]; then
+        if [[ ! -x "$tree_sitter_cli" ]]; then
+            echo "$parser_name must be generated. Run scripts/bootstrap-test-tools.sh first." >&2
+            exit 1
+        fi
+        (cd "$source_root" && "$tree_sitter_cli" generate --abi 15)
+    fi
     if [[ ! -f "$parser_source" ]]; then
         echo "Generated parser missing: $parser_source" >&2
         exit 1
@@ -104,7 +122,8 @@ done < <(
         .archive,
         .sha256,
         .language,
-        (.destinations | join(","))
+        (.destinations | join(",")),
+        (.grammar_path // "")
     ] | @tsv' "$lock_file"
 )
 

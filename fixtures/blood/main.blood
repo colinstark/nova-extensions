@@ -61,6 +61,11 @@ pub fn sum_to(n: u64) -> u64 {
     }
 }
 
+pub fn evens(move xs: Vec<u64>) -> Vec<u64> {
+    xs.retain { x => x % 2 == 0 }
+    xs
+}
+
 pub fn first(xs: Vec<u64>) -> Option<u64> {
     for x in xs { if x > 0 { return .Some(x) } }
     .None
@@ -80,6 +85,7 @@ test "values and methods" {
     assert Point.label(p) == "point 1"
     assert biggest<u64>(3, 9) == 9 && sum_to(4) == 10
     assert area(Shape.Rect { w: 2, h: 3 }) == 6
+    assert evens([1, 2, 4]).len() == 2
     assert first([0, 7]) == .Some(7)
     assert (checked(500) catch { TooBig { n } => n }) == 500
 }

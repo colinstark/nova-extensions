@@ -41,7 +41,7 @@ run_corpus() {
                 highlights: "queries/highlights.scm"
             }],
             metadata: {
-                version: "0.20.0",
+                version: "0.23.0",
                 license: "Apache-2.0",
                 description: "Tree-sitter grammar for Erlang"
             },
@@ -1062,6 +1062,7 @@ assert_blood_queries() {
         'identifier.type.declare|Point' \
         'identifier.type|TooBig' \
         'identifier.method|write_out' \
+        'identifier.method|retain' \
         'identifier.constant|LIMIT' \
         'identifier.variable|$name' \
         'string.escape|$$' \

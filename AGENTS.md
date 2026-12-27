@@ -37,10 +37,11 @@ testing, packaging, or releases.
 - Blood's server is the compiler itself (`blood lsp`), so its registry entry
   deliberately has no package: a Nova-managed copy could differ from the
   compiler a project builds with.
-- Blood is pre-alpha and `anomalyco/tree-sitter-blood` lags the grammar in
-  `anomalyco/blood`. After upgrading Blood and before moving the pin, run
-  `scripts/check-blood-grammar.sh [TAG]` and compare the failures. Blood 0.0.23
-  has two known ones, both in `std` test files.
+- Blood's parser is generated from `editors/tree-sitter` in `anomalyco/blood`
+  (`grammar_path` in `config/parsers.json`), because the generated mirror,
+  `anomalyco/tree-sitter-blood`, lags the language. Blood is pre-alpha, so after
+  upgrading it run `scripts/check-blood-grammar.sh [TAG]`; it should report no
+  failures. If it does, move the pin to that release.
 - Do not reintroduce an install script for any server. Both were deleted after
   they were shown to shadow the managed install rather than help it. User-
   facing warnings must point at Nova's Tools UI (Expert, ELP) or at a normal
@@ -86,8 +87,8 @@ testing, packaging, or releases.
 ## Main commands
 
 ```sh
-scripts/build-parsers.sh
 scripts/bootstrap-test-tools.sh
+scripts/build-parsers.sh
 scripts/test-parsers.sh
 scripts/test-fixtures.sh
 scripts/build-registry.sh

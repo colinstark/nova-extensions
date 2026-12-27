@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update the Tree-sitter grammar to 0.23.0, which parses `F/A` in `-deprecated`
+  attributes, parenthesised `::` and `:>` casts, and eqWAlizer's `:?` marker.
 - Keep fallback completions to stable language forms, BIFs, types, attributes,
   macros, declaration scaffolds, and indexed local symbols; ELP owns module API
   completion.

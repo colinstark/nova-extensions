@@ -66,19 +66,20 @@
     },
     {
       "name": "erlang",
-      "version": "0.20",
+      "version": "0.23.0",
       "source": "https://github.com/WhatsApp/tree-sitter-erlang",
-      "archive": "https://codeload.github.com/WhatsApp/tree-sitter-erlang/tar.gz/refs/tags/0.20",
-      "sha256": "a328d3c1499ef21d94430b180988824cb229b59f61db53155fe9695f9cb3ffe2",
+      "archive": "https://codeload.github.com/WhatsApp/tree-sitter-erlang/tar.gz/refs/tags/0.23.0",
+      "sha256": "5c50c7776eddb87d90ddbe524225d02988dbd90bf281ffb972784f7c5eabc9f5",
       "language": "erlang",
       "destinations": ["Erlang.novaextension/Syntaxes"]
     },
     {
       "name": "blood",
-      "version": "53868306130cb4039580b2d12bf9d57684f93ab8",
-      "source": "https://github.com/anomalyco/tree-sitter-blood",
-      "archive": "https://codeload.github.com/anomalyco/tree-sitter-blood/tar.gz/53868306130cb4039580b2d12bf9d57684f93ab8",
-      "sha256": "6b87f10fb14913ffa7ce0edc35b77444bf665a8f2635b11a9b4f91e182f51faa",
+      "version": "v0.0.25",
+      "source": "https://github.com/anomalyco/blood",
+      "archive": "https://codeload.github.com/anomalyco/blood/tar.gz/refs/tags/v0.0.25",
+      "sha256": "26bbe6ab2fc277aca02817b9020e592d89e1af0b32552dfbc6a0aa7e460205ca",
+      "grammar_path": "editors/tree-sitter",
       "language": "blood",
       "destinations": ["Blood.novaextension/Syntaxes"]
     }

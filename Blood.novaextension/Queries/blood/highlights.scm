@@ -1,4 +1,4 @@
-; Adapted from anomalyco/tree-sitter-blood (MIT).
+; Adapted from editors/tree-sitter in anomalyco/blood (MIT).
 ;
 ; Rules are kept mutually exclusive instead of relying on capture precedence.
 
@@ -91,7 +91,9 @@
 ((member_expr property: [(identifier) (raw_identifier)] @identifier.property) @_member
   (#not-match? @identifier.property "^[A-Z]")
   (#not-has-parent? @_member "call_expr")
-  (#not-has-parent? @_member "generic_call_expr"))
+  (#not-has-parent? @_member "generic_call_expr")
+  (#not-has-parent? @_member "call_block_expr")
+  (#not-has-parent? @_member "applied_head"))
 ((member_expr property: (identifier) @identifier.type)
   (#match? @identifier.type "^[A-Z]"))
 ((applied_member_expr property: (identifier) @identifier.type)
@@ -116,6 +118,20 @@
   (#not-match? @identifier.method "^[A-Z]"))
 ((generic_call_expr
   function: (member_expr property: [(identifier) (raw_identifier)] @identifier.method))
+  (#not-match? @identifier.method "^[A-Z]"))
+
+; Calls whose only argument is a trailing closure: `xs.retain { x => … }`.
+((call_block_expr
+  function: (path (path_segment [(identifier) (raw_identifier)] @identifier.function) .))
+  (#not-match? @identifier.function "^[A-Z]"))
+((applied_head
+  (primary (path (path_segment [(identifier) (raw_identifier)] @identifier.function) .)))
+  (#not-match? @identifier.function "^[A-Z]"))
+((call_block_expr
+  function: (member_expr property: [(identifier) (raw_identifier)] @identifier.method))
+  (#not-match? @identifier.method "^[A-Z]"))
+((applied_head
+  (member_expr property: [(identifier) (raw_identifier)] @identifier.method))
   (#not-match? @identifier.method "^[A-Z]"))
 
 ; `<` and `>` around type arguments are brackets, so match operators only where

@@ -9,8 +9,8 @@ Record the Nova version and test date:
 Disable other Elixir, Go, Erlang, and Blood extensions before starting. Run:
 
 ```sh
-scripts/build-parsers.sh
 scripts/bootstrap-test-tools.sh
+scripts/build-parsers.sh
 scripts/test-parsers.sh
 scripts/test-fixtures.sh
 scripts/build-registry.sh

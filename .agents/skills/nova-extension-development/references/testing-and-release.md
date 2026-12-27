@@ -1,6 +1,6 @@
 # Testing and release
 
-Run `scripts/build-parsers.sh`, `scripts/bootstrap-test-tools.sh`,
+Run `scripts/bootstrap-test-tools.sh`, `scripts/build-parsers.sh`,
 `scripts/test-parsers.sh`, `scripts/test-fixtures.sh`,
 `scripts/build-registry.sh`, `scripts/validate.sh`, and `scripts/package.sh`.
 Parser tests run upstream corpora and compile every Nova query against the

@@ -17,8 +17,8 @@ for Expert, gopls, ELP, and Blood live in `registry/`.
 Read `AGENTS.md` before changing the repository. Build and validate locally:
 
 ```sh
-scripts/build-parsers.sh
 scripts/bootstrap-test-tools.sh
+scripts/build-parsers.sh
 scripts/test-parsers.sh
 scripts/test-fixtures.sh
 scripts/build-registry.sh

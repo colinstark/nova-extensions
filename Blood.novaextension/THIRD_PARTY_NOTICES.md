@@ -2,8 +2,8 @@
 
 This extension includes a compiled parser and adapted query material from:
 
-- `anomalyco/tree-sitter-blood` commit
-  `53868306130cb4039580b2d12bf9d57684f93ab8` — MIT, Copyright (c) 2026 Anomaly
+- `editors/tree-sitter` in `anomalyco/blood` v0.0.25 — MIT, Copyright (c) 2026
+  Anomaly
 
 The source URL and archive checksum are recorded in the repository's
 `config/parsers.json`.
